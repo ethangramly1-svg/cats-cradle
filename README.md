@@ -4,7 +4,7 @@ An interactive Cat's Cradle string-game simulator in a single self-contained HTM
 
 ## Run it
 
-Open `index.html` in any modern browser — no build step or server needed.
+Open `index.html` in any modern browser — no build step or server needed. Hand tracking needs a webcam, an internet connection the first time, and a page opened directly in the browser (camera access is blocked inside most embedded previews).
 
 ## Features
 
@@ -14,6 +14,9 @@ Open `index.html` in any modern browser — no build step or server needed.
 - **Free Play:** morph into any preset, reset, or undo.
 - **Look:** braided string texture, drop shadows, and a gap cut into the lower strand at every crossing. Materials: Neon Yarn, Red Twine, Rainbow Cord.
 
-Keyboard: `Space` auto-steps, `Ctrl/Cmd+Z` undoes, `R` resets, `L` toggles the lock tool.
+- **Use your real hands (webcam):** press 📷 and your fingertips drive the pegs. Pinch thumb and index to grab a strand, then open them over another fingertip to loop it on. It can track one player's hands, either player, or two people at once. Tracking runs in the browser with MediaPipe Hand Landmarker, which is downloaded on demand (about 8 MB, first use only), and no video leaves the device.
+- **Real string guide:** step-by-step instructions for making figures with a physical loop of string: Opening A, the two-player Cat's Cradle game, and Jacob's Ladder. It also covers string tips and the terms instructions use, and each figure can be shown in the simulator.
+
+Keyboard: `Space` auto-steps, `Ctrl/Cmd+Z` undoes, `R` resets, `L` toggles the lock tool, `H` turns hand tracking on or off, `G` opens the guide.
 
 Each figure is a stylised 2D route that looks like the named figure. It does not simulate the real 3D topology.
