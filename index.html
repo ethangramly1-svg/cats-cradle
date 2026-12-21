@@ -126,6 +126,38 @@
   #gBody dd{margin:0}
   #gBody .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
   @media (max-width:700px){ .mBox{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr)} #gNav{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line)} #gNav button{flex:none} }
+  /* AR string mode */
+  #ar{position:fixed;inset:0;z-index:60;background:#05030f;overflow:hidden}
+  #ar[hidden]{display:none}
+  #arCanvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .arTop{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;
+    padding:max(14px,env(safe-area-inset-top)) 16px 0;pointer-events:none;flex-wrap:wrap}
+  .arTop>*{pointer-events:auto}
+  .arTitle{color:#fff;text-shadow:0 2px 18px rgba(0,0,0,.8)}
+  .arTitle #arName{font-size:clamp(26px,4.4vw,46px);font-weight:800;letter-spacing:-.5px;line-height:1.05;
+    background:linear-gradient(90deg,#8ffcff,#ff7af5,#ffd36b);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .arTitle #arSub{font-size:14px;color:#d9d6ff;opacity:.85;margin-top:4px}
+  .arTitle.pop{animation:arPop .7s cubic-bezier(.2,1.4,.4,1)}
+  @keyframes arPop{from{transform:translateY(-10px) scale(.94);opacity:0}to{transform:none;opacity:1}}
+  @media (prefers-reduced-motion:reduce){.arTitle.pop{animation:none}}
+  .arBar{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;align-items:center}
+  .arBar select{width:auto}
+  .arBar button,.arBar select{background:rgba(18,14,40,.72);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#fff;
+    border:1px solid rgba(255,255,255,.16);border-radius:10px;padding:8px 11px;font-size:13px;font-weight:600;cursor:pointer;min-height:38px;font-family:inherit}
+  .arBar button:hover{background:rgba(40,32,80,.8)}
+  #arToggles{display:flex;gap:4px}
+  #arToggles button.on{background:rgba(124,92,255,.55);border-color:rgba(190,170,255,.6)}
+  .arHint{position:absolute;left:50%;bottom:max(64px,calc(env(safe-area-inset-bottom) + 56px));transform:translateX(-50%);padding:8px 14px;border-radius:99px;
+    background:rgba(10,8,28,.7);backdrop-filter:blur(8px);color:#e9e6ff;font-size:13.5px;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis;
+    border:1px solid rgba(255,255,255,.12)}
+  #arDots{position:absolute;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:8px}
+  #arDots button{width:12px;height:12px;border-radius:50%;border:0;background:rgba(255,255,255,.28);cursor:pointer;padding:0}
+  #arDots button.on{background:linear-gradient(90deg,#8ffcff,#ff7af5);box-shadow:0 0 12px #ff7af5;width:28px;border-radius:99px}
+  .arSide{position:absolute;top:50%;transform:translateY(-50%);width:48px;height:64px;border-radius:14px;border:1px solid rgba(255,255,255,.14);
+    background:rgba(18,14,40,.5);color:#fff;font-size:22px;cursor:pointer}
+  #arPrev{left:12px} #arNext{right:12px}
+  .btn.ar{background:linear-gradient(90deg,#5a2fd8,#c23bb8);border-color:#b267ff;color:#fff}
+  .btn.ar:hover{background:linear-gradient(90deg,#6a3fe8,#d24bc8)}
   @media (max-width:860px){
     #app{flex-direction:column}
     #panel{width:100%;border-left:0;border-top:1px solid var(--line);max-height:44vh;max-height:44dvh;padding:10px}
@@ -155,7 +187,8 @@
 
     <section class="card">
       <span class="lbl">With your real hands</span>
-      <button class="btn primary big" id="camBtn" title="Track your hands with the webcam (H)">📷 Use my real hands</button>
+      <button class="btn ar big" id="arBtn" title="Glowing string figures drawn on your real fingers through the webcam (A)">✨ String on my real fingers (AR)</button>
+      <button class="btn primary big" style="margin-top:8px" id="camBtn" title="Track your hands with the webcam (H)">📷 Use my real hands</button>
       <div class="row" style="margin-top:8px">
         <span class="lbl2">Controls</span>
         <select id="camTarget" aria-label="Which player your hands control">
@@ -250,12 +283,35 @@
         <li><b>Drop</b> a pinched strand on a fingertip to loop it on. Grab a loop at a fingertip to lift it off and transfer it.</li>
         <li><b>Guided:</b> drag each <span style="color:#ffd65a">glowing strand</span> into its pulsing target ring.</li>
         <li>Multi-touch works: hold with one finger, pull with another.</li>
-        <li><b>Real hands:</b> press 📷 to drive the pegs with your webcam, or open the ✋ guide to make real figures.</li>
-        <li><kbd>Space</kbd> auto-step · <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo · <kbd>R</kbd> reset · <kbd>L</kbd> lock tool · <kbd>H</kbd> hands · <kbd>G</kbd> guide</li>
+        <li><b>Real hands:</b> ✨ draws glowing string figures on your real fingers, 📷 drives the pegs with your webcam, and the ✋ guide shows real figures to make.</li>
+        <li><kbd>Space</kbd> auto-step · <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo · <kbd>R</kbd> reset · <kbd>L</kbd> lock tool · <kbd>H</kbd> hands · <kbd>A</kbd> AR · <kbd>G</kbd> guide</li>
       </ul>
     </section>
     <div id="stats"></div>
   </aside>
+</div>
+
+<div id="ar" hidden>
+  <canvas id="arCanvas" aria-label="Augmented-reality string figure view"></canvas>
+  <div class="arTop">
+    <div class="arTitle"><div id="arName">Opening A</div><div id="arSub"></div></div>
+    <div class="arBar">
+      <div id="arToggles">
+        <button data-o="trails" title="Motion trails">Trails</button>
+        <button data-o="sparks" title="Sparks">Sparks</button>
+        <button data-o="skeleton" title="Show hand tracking lines">Hands</button>
+        <button data-o="auto" title="Change figure every few seconds">Auto</button>
+      </div>
+      <select id="arTheme" aria-label="Colour theme"></select>
+      <button id="arCamBtn">🤖 Demo hands</button>
+      <button id="arShot" title="Save a picture">📸</button>
+      <button id="arClose" title="Close (Esc)">✕</button>
+    </div>
+  </div>
+  <button class="arSide" id="arPrev" aria-label="Previous figure">‹</button>
+  <button class="arSide" id="arNext" aria-label="Next figure">›</button>
+  <div class="arHint" id="arHint"></div>
+  <div id="arDots"></div>
 </div>
 
 <div id="guideModal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="gTitle">
@@ -1435,6 +1491,7 @@ const H = 1 / 120;
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   fpsAcc += dt; fpsN++;
+  if (ar.on) { camTick(now); arFrame(now); requestAnimationFrame(frame); return; }
   camTick(now);
   if (morph) updateMorph(now);
   else {
@@ -1590,7 +1647,7 @@ function updateCamUI() {
   const b = $('camBtn');
   b.textContent = cam.loading ? '⏳ Starting camera…' : cam.on ? '⏹ Stop using my hands' : '📷 Use my real hands';
   b.disabled = cam.loading;
-  $('camWrap').hidden = !cam.on;
+  $('camWrap').hidden = !cam.on || ar.on;
 }
 async function startCam() {
   if (cam.on || cam.loading) return;
@@ -1651,6 +1708,7 @@ function camTick(now) {
   try { res = cam.landmarker.detectForVideo(camVideo, now); } catch (_) { return; }
   cam.fpsN++;
   if (now - cam.fpsT > 1000) { cam.fps = cam.fpsN * 1000 / (now - cam.fpsT); cam.fpsN = 0; cam.fpsT = now; }
+  if (ar.on) { ar.raw = (res.landmarks || []).map(lm => lm.map(q => ({ x: 1 - q.x, y: q.y }))); return; }
   // mirror (selfie view) and make x aspect-correct so angles are true
   const hands = (res.landmarks || []).map(lm => lm.map(q => ({ x: (1 - q.x) * cam.A, y: q.y })));
   feedHands(hands, now);
@@ -1885,8 +1943,458 @@ $('guideBtn').addEventListener('click', () => openGuide());
 $('gClose').addEventListener('click', closeGuide);
 gModal.addEventListener('click', e => { if (e.target === gModal) closeGuide(); });
 
+/* =====================================================================
+   AR STRING MODE — glowing string figures drawn on your real fingers
+   ===================================================================== */
+// Anchors are hand landmarks: 'L8' = index tip of the hand on the left of the
+// (mirrored) picture. {g:[u,v]} is a crossing point placed in the figure's frame:
+// u 0→1 from the left hand to the right, v 0 at the frame's bottom anchors, 1 at its top.
+const AR_FIGS = [
+  { name: 'Opening A', sub: 'Where almost every figure begins',
+    path: ['L4', 'R4', { a: 'L8', z: 0.95 }, 'R20', 'L20', { a: 'R8', z: 0.05 }] },
+  { name: "Cat's Whiskers", sub: 'Ten strings radiating through the middle',
+    path: ['L4', 'R20', 'R16', 'L8', 'L12', 'R12', 'R8', 'L16', 'L20', 'R4'] },
+  { name: "Jacob's Ladder", sub: 'Osage Diamonds — the classic show-off',
+    frame: ['L4', 'R4', 'L8', 'R8'],
+    path: ['L4', 'R4', { g: [0.8, 0.85], z: 0.8 }, { g: [0.6, 0.15], z: 0.8 }, { g: [0.4, 0.85], z: 0.8 }, { g: [0.2, 0.15], z: 0.8 }, 'L8',
+           'R8', { g: [0.8, 0.15], z: 0.2 }, { g: [0.6, 0.85], z: 0.2 }, { g: [0.4, 0.15], z: 0.2 }, { g: [0.2, 0.85], z: 0.2 }] },
+  { name: 'Eiffel Tower', sub: 'Jacob\'s Ladder, stretched to the sky',
+    frame: ['L0', 'R0', 'L8', 'R8'],
+    path: ['L0', { g: [0.4, 0.28], z: 0.3 }, { g: [0.47, 0.78], z: 0.3 }, { g: [0.5, 1.45], z: 0.5 }, { g: [0.53, 0.78], z: 0.3 }, { g: [0.6, 0.28], z: 0.3 },
+           'R0', { a: 'R4', z: 0.8 }, { a: 'L4', z: 0.8 }, { a: 'L8', z: 0.8 }, { a: 'R8', z: 0.8 }, 'R0'] },
+  { name: "Witch's Broom", sub: "Also called Turkey's Foot",
+    frame: ['L4', 'R4', 'L8', 'R8'],
+    path: ['L4', { g: [0.42, 0.45], z: 0.9 }, 'R20', { g: [0.44, 0.5], z: 0.1 }, 'R16', { g: [0.43, 0.55], z: 0.9 }, 'R12',
+           { g: [0.45, 0.5], z: 0.1 }, 'R8', { g: [0.42, 0.55], z: 0.9 }, 'L8'] },
+  { name: 'Star', sub: 'One loop, five points',
+    frame: ['L4', 'R4', 'L8', 'R8'],
+    path: [{ g: [0.5, 1.75], z: 0.5 }, { a: 'L4', z: 0.9 }, { a: 'R8', z: 0.1 }, { a: 'L8', z: 0.9 }, { a: 'R4', z: 0.1 }] },
+  { name: 'Inuit Net', sub: 'A woven lattice across all ten fingers',
+    path: ['L4', 'R8', 'L12', 'R16', 'L20', 'R20', 'L16', 'R12', 'L8', 'R4'] },
+  { name: "Cat's Eye", sub: 'A diamond eye between two triangles',
+    frame: ['L4', 'R4', 'L8', 'R8'],
+    path: ['L4', 'R4', { g: [0.5, 0.8], z: 0.9 }, 'L4', 'L8', 'R8', { g: [0.5, 0.2], z: 0.1 }, 'L8'] }
+];
+const AR_THEMES = {
+  neon:    { name: 'Neon',    h0: 175, h1: 320, s: 100, l: 62 },
+  rainbow: { name: 'Rainbow', rainbow: true, s: 95, l: 62 },
+  fire:    { name: 'Fire',    h0: 8, h1: 48, s: 100, l: 58 },
+  aurora:  { name: 'Aurora',  h0: 120, h1: 200, s: 90, l: 60 },
+  gold:    { name: 'Gold',    h0: 38, h1: 52, s: 95, l: 62 }
+};
+const AN = 200;                     // string particles in AR mode
+const ar = {
+  on: false, demo: false, fig: 0, theme: 'neon', W: 0, H: 0, dpr: 1, vw: 1280, vh: 720,
+  opts: { trails: true, sparks: true, skeleton: true, auto: false },
+  sm: { L: null, R: null }, seen: { L: -1e9, R: -1e9 }, raw: null,
+  px: new Float32Array(AN), py: new Float32Array(AN), ox: new Float32Array(AN), oy: new Float32Array(AN), pz: new Float32Array(AN),
+  seg: new Int16Array(AN), frac: new Float32Array(AN), wps: [], pinIdx: [], rest: 4,
+  morph: 1, fx: new Float32Array(AN), fy: new Float32Array(AN), snap: 0, sparks: [], fist: { L: 0, R: 0 }, cool: 0,
+  titleT: 0, autoT: 0, lastT: 0, started: false
+};
+const arEl = $('ar'), arCanvas = $('arCanvas'), arCtx = arCanvas.getContext('2d');
+const trailCanvas = document.createElement('canvas'), trailCtx = trailCanvas.getContext('2d');
+
+function arResize() {
+  ar.dpr = Math.min(2, window.devicePixelRatio || 1);
+  ar.W = window.innerWidth; ar.H = window.innerHeight;
+  for (const c of [arCanvas, trailCanvas]) { c.width = Math.round(ar.W * ar.dpr); c.height = Math.round(ar.H * ar.dpr); }
+}
+window.addEventListener('resize', () => { if (ar.on) arResize(); });
+
+// normalized (mirrored) landmark → screen px, with the picture cover-fitted
+function n2c(p) {
+  // camera: fill the screen (cover); demo hands: fit the whole scene (contain) so nothing is cut off on phones
+  const sc = ar.demo ? Math.min(ar.W / ar.vw, ar.H / ar.vh) * 1.15 : Math.max(ar.W / ar.vw, ar.H / ar.vh), dw = ar.vw * sc, dh = ar.vh * sc;
+  return { x: (ar.W - dw) / 2 + p.x * dw, y: (ar.H - dh) / 2 + p.y * dh };
+}
+/* Animated demo hands (used when there is no camera, and as a ghost guide) */
+function synthHand(side, t) {
+  const dir = side === 'L' ? 1 : -1;                     // thumb points toward the centre
+  const sep = 250 + 55 * Math.sin(t * 0.55);
+  const cx = 640 - dir * sep + 18 * Math.sin(t * 0.9 + (side === 'L' ? 0 : 2));
+  const cy = 560 + 14 * Math.sin(t * 0.7 + (side === 'L' ? 1 : 0));
+  const spread = 1 + 0.35 * Math.sin(t * 0.8 + (side === 'L' ? 0.5 : 1.8));
+  const rot = 0.08 * Math.sin(t * 0.6 + (side === 'L' ? 0 : 1.3)) * dir;
+  const P = [];
+  P[0] = [0, 0];
+  P[1] = [dir * 40, -40]; P[2] = [dir * 78, -72]; P[3] = [dir * 104, -98]; P[4] = [dir * (124 + 14 * spread), -118];
+  const kn = [[dir * 44, -150], [dir * 14, -160], [-dir * 16, -152], [-dir * 42, -136]];
+  const tipD = [[dir * 14, -108], [0, -122], [-dir * 14, -110], [-dir * 28, -90]];
+  for (let f = 0; f < 4; f++) {
+    const k = kn[f], d = [tipD[f][0] * spread, tipD[f][1]], b = 5 + f * 4;
+    P[b] = k; P[b + 1] = [k[0] + d[0] * 0.4, k[1] + d[1] * 0.4]; P[b + 2] = [k[0] + d[0] * 0.72, k[1] + d[1] * 0.72]; P[b + 3] = [k[0] + d[0], k[1] + d[1]];
+  }
+  const c = Math.cos(rot), s = Math.sin(rot);
+  return P.map(([x, y]) => ({ x: (cx + x * c - y * s) / 1280, y: (cy + x * s + y * c) / 720 }));
+}
+function arHandsNow(now) {
+  if (ar.demo) { const t = now / 1000; return { L: synthHand('L', t), R: synthHand('R', t), demo: true }; }
+  const out = {};
+  const raw = ar.raw || [];
+  const palmX = h => (h[0].x + h[5].x + h[17].x) / 3;
+  const list = raw.slice().sort((a, b) => palmX(a) - palmX(b));
+  if (list.length >= 2) { out.L = list[0]; out.R = list[list.length - 1]; }
+  else if (list.length === 1) { if (palmX(list[0]) < 0.5) out.L = list[0]; else out.R = list[0]; }
+  return out;
+}
+function arUpdateHands(now) {
+  const h = arHandsNow(now);
+  for (const side of ['L', 'R']) {
+    const src = h[side];
+    if (src) {
+      const pts = src.map(n2c);
+      if (!ar.sm[side] || h.demo) ar.sm[side] = pts;
+      else ar.sm[side] = ar.sm[side].map((q, i) => ({ x: q.x + (pts[i].x - q.x) * 0.6, y: q.y + (pts[i].y - q.y) * 0.6 }));
+      ar.seen[side] = now;
+    } else if (!ar.sm[side]) {
+      // ghost pose until a real hand shows up
+      ar.sm[side] = synthHand(side, now / 1000).map(n2c);
+    }
+  }
+  ar.ghost = !ar.demo && (now - ar.seen.L > 600 || now - ar.seen.R > 600);
+  if (ar.ghost) {
+    const t = now / 1000;
+    for (const side of ['L', 'R']) if (now - ar.seen[side] > 1500) {
+      const g = synthHand(side, t).map(n2c);
+      ar.sm[side] = ar.sm[side].map((q, i) => ({ x: q.x + (g[i].x - q.x) * 0.05, y: q.y + (g[i].y - q.y) * 0.05 }));
+    }
+  }
+}
+function arAnchor(code) { return ar.sm[code[0]][+code.slice(1)]; }
+function arWaypoints() {
+  const F = AR_FIGS[ar.fig], fr = F.frame || ['L4', 'R4', 'L8', 'R8'];
+  const [bl, br, tl, tr] = fr.map(arAnchor);
+  return F.path.map((e, k) => {
+    const o = typeof e === 'string' ? { a: e } : e;
+    const z = o.z ?? (k % 2 ? 0.3 : 0.7);
+    if (o.a) { const p = arAnchor(o.a); return { x: p.x, y: p.y, pin: true, z, code: o.a }; }
+    const [u, v] = o.g;
+    const bx = bl.x + (br.x - bl.x) * u, by = bl.y + (br.y - bl.y) * u;
+    const tx = tl.x + (tr.x - tl.x) * u, ty = tl.y + (tr.y - tl.y) * u;
+    return { x: bx + (tx - bx) * v, y: by + (ty - by) * v, pin: false, z };
+  });
+}
+function arPathLen(W) { let L = 0; for (let k = 0; k < W.length; k++) { const a = W[k], b = W[(k + 1) % W.length]; L += Math.hypot(b.x - a.x, b.y - a.y); } return L; }
+/* Distribute the loop's particles over the figure's route and start a morph */
+function arSetFigure(i, now) {
+  ar.fig = ((i % AR_FIGS.length) + AR_FIGS.length) % AR_FIGS.length;
+  const W = arWaypoints(), m = W.length;
+  const lens = W.map((a, k) => Math.max(1, Math.hypot(W[(k + 1) % m].x - a.x, W[(k + 1) % m].y - a.y)));
+  const L = lens.reduce((s, x) => s + x, 0);
+  const counts = lens.map(d => Math.max(4, Math.round(AN * d / L)));
+  let sum = counts.reduce((s, c) => s + c, 0);
+  while (sum !== AN) { let bi = 0; for (let k = 1; k < m; k++) if (counts[k] > counts[bi]) bi = k; counts[bi] += sum < AN ? 1 : -1; sum += sum < AN ? 1 : -1; }
+  let idx = 0; ar.pinIdx = [];
+  for (let k = 0; k < m; k++) {
+    ar.pinIdx.push(idx);
+    for (let s = 0; s < counts[k]; s++, idx++) { ar.seg[idx] = k; ar.frac[idx] = s / counts[k]; }
+  }
+  ar.rest = L / AN;
+  if (ar.started) { ar.fx.set(ar.px); ar.fy.set(ar.py); ar.morph = 0; }
+  else { ar.started = true; ar.morph = 0; for (let j = 0; j < AN; j++) { ar.fx[j] = ar.W / 2 + (Math.random() - 0.5) * 40; ar.fy[j] = ar.H * 0.55 + (Math.random() - 0.5) * 40; } }
+  ar.titleT = now; ar.autoT = now;
+  $('arName').textContent = AR_FIGS[ar.fig].name;
+  $('arSub').textContent = AR_FIGS[ar.fig].sub;
+  [...$('arDots').children].forEach((d, j) => d.classList.toggle('on', j === ar.fig));
+  const ne = $('arName').parentElement; ne.classList.remove('pop'); void ne.offsetWidth; ne.classList.add('pop');
+}
+function arTarget(i, W) {
+  const k = ar.seg[i], a = W[k], b = W[(k + 1) % W.length], f = ar.frac[i];
+  return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f, z: a.z + (b.z - a.z) * f };
+}
+function arSpark(x, y, vx, vy, life, size, hue) { if (ar.sparks.length < 700) ar.sparks.push({ x, y, vx, vy, life, max: life, size, hue }); }
+function arPhysics(W, now) {
+  const { px, py, ox, oy, pz } = ar;
+  if (ar.morph < 1) {
+    ar.morph = Math.min(1, ar.morph + 1 / 48);
+    const e = ar.morph < 0.5 ? 4 * ar.morph ** 3 : 1 - Math.pow(-2 * ar.morph + 2, 3) / 2;
+    for (let i = 0; i < AN; i++) {
+      const T = arTarget(i, W);
+      const wob = Math.sin(i * 0.31 + now / 160) * 14 * Math.sin(Math.PI * ar.morph);
+      px[i] = ar.fx[i] + (T.x - ar.fx[i]) * e; py[i] = ar.fy[i] + (T.y - ar.fy[i]) * e + wob;
+      pz[i] = T.z; ox[i] = px[i]; oy[i] = py[i];
+    }
+    ar.rest = arPathLen(W) / AN;
+    return;
+  }
+  const snapped = ar.snap > now;
+  // string length slowly follows the hands; a sudden yank snaps it
+  const want = arPathLen(W) / AN;
+  if (!snapped && want / ar.rest > 1.6 && ar.cool < now) {
+    ar.snap = now + 700; ar.cool = now + 1500;
+    for (let i = 0; i < AN; i += 2) {
+      const a = Math.random() * TAU, sp = 2 + Math.random() * 6;
+      arSpark(px[i], py[i], Math.cos(a) * sp, Math.sin(a) * sp - 1, 40 + Math.random() * 30, 2 + Math.random() * 2.5, null);
+      ox[i] = px[i] - (Math.random() - 0.5) * 18; oy[i] = py[i] - (Math.random() - 0.5) * 18;
+    }
+    toast('Snap! Pulling fast breaks the string — it re-forms in a moment');
+  }
+  if (!snapped && ar.snap && ar.snap <= now) { ar.snap = 0; ar.fx.set(px); ar.fy.set(py); ar.morph = 0; return; }
+  ar.rest += (want - ar.rest) * (snapped ? 0 : 0.05);
+  const rest = ar.rest, g = snapped ? 0.5 : 0.06, damp = snapped ? 0.985 : 0.93;
+  for (let i = 0; i < AN; i++) {
+    const vx = (px[i] - ox[i]) * damp, vy = (py[i] - oy[i]) * damp;
+    ox[i] = px[i]; oy[i] = py[i]; px[i] += vx; py[i] += vy + g;
+    const T = arTarget(i, W); pz[i] += (T.z - pz[i]) * 0.1;
+  }
+  const pins = ar.pinIdx;
+  for (let it = 0; it < 10; it++) {
+    for (let s = 0; s < AN; s++) {
+      const i = it & 1 ? AN - 1 - s : s, j = i === AN - 1 ? 0 : i + 1;
+      const dx = px[j] - px[i], dy = py[j] - py[i], d = Math.hypot(dx, dy) || 1e-6;
+      let diff = (d - rest) / d; diff *= diff > 0 ? 0.5 : 0.08;
+      px[i] += dx * diff; py[i] += dy * diff; px[j] -= dx * diff; py[j] -= dy * diff;
+    }
+    if (!snapped) for (let k = 0; k < W.length; k++) {
+      const i = pins[k], w = W[k];
+      if (w.pin) { px[i] = w.x; py[i] = w.y; }
+      else { px[i] += (w.x - px[i]) * 0.35; py[i] += (w.y - py[i]) * 0.35; }
+    }
+  }
+  // sparks shed by fast-moving string
+  if (ar.opts.sparks && !snapped) for (let i = 0; i < AN; i += 3) {
+    const sp = Math.hypot(px[i] - ox[i], py[i] - oy[i]);
+    if (sp > 3.5 && Math.random() < 0.25) arSpark(px[i], py[i], (Math.random() - 0.5) * 1.5, (Math.random() - 0.5) * 1.5 - 0.4, 22 + Math.random() * 18, 1.4 + Math.random() * 1.6, null);
+  }
+}
+function arHue(i, t) {
+  const th = AR_THEMES[ar.theme];
+  if (th.rainbow) return (i / AN * 360 + t * 60) % 360;
+  return th.h0 + (th.h1 - th.h0) * (0.5 + 0.5 * Math.sin(i / AN * TAU * 2 + t * 1.6));
+}
+function arStrokeRange(c, i0, count, width, alphaMul, t, core) {
+  const th = AR_THEMES[ar.theme];
+  c.lineWidth = width; c.lineCap = 'round'; c.lineJoin = 'round';
+  for (let s = 0; s < count; s += 4) {
+    const n = Math.min(4, count - s), k0 = (i0 + s) % AN;
+    const kk = (k0 + 1) % AN;
+    const str = Math.hypot(ar.px[kk] - ar.px[k0], ar.py[kk] - ar.py[k0]) / Math.max(1e-3, ar.rest);
+    const hot = Math.min(28, Math.max(0, (str - 1.05) * 90));
+    const l = core ? Math.min(96, th.l + 26 + hot) : Math.min(90, th.l + hot);
+    c.strokeStyle = `hsla(${arHue(k0, t)},${th.s}%,${l}%,${alphaMul})`;
+    c.beginPath(); c.moveTo(ar.px[k0], ar.py[k0]);
+    for (let q = 1; q <= n; q++) { const k = (k0 + q) % AN; c.lineTo(ar.px[k], ar.py[k]); }
+    c.stroke();
+  }
+}
+function arCrossings() {
+  const { px, py, pz } = ar, out = [];
+  for (let i = 0; i < AN; i++) {
+    const i1 = (i + 1) % AN, ax = px[i], ay = py[i], bx = px[i1], by = py[i1];
+    const mnx = Math.min(ax, bx), mxx = Math.max(ax, bx), mny = Math.min(ay, by), mxy = Math.max(ay, by);
+    for (let j = i + 3; j < AN; j++) {
+      if (AN - (j - i) < 3) continue;
+      const j1 = (j + 1) % AN, cx = px[j], cy = py[j], dx = px[j1], dy = py[j1];
+      if (Math.max(cx, dx) < mnx || Math.min(cx, dx) > mxx || Math.max(cy, dy) < mny || Math.min(cy, dy) > mxy) continue;
+      const r1x = bx - ax, r1y = by - ay, r2x = dx - cx, r2y = dy - cy, den = r1x * r2y - r1y * r2x;
+      if (Math.abs(den) < 1e-9) continue;
+      const t = ((cx - ax) * r2y - (cy - ay) * r2x) / den, u = ((cx - ax) * r1y - (cy - ay) * r1x) / den;
+      if (t < 0 || t > 1 || u < 0 || u > 1) continue;
+      const zi = pz[i], zj = pz[j];
+      out.push({ over: zi > zj + 1e-4 || (Math.abs(zi - zj) <= 1e-4 && i > j) ? i : j, z: Math.max(zi, zj), x: ax + r1x * t, y: ay + r1y * t });
+      if (out.length > 120) return out;
+    }
+  }
+  return out.sort((a, b) => a.z - b.z);
+}
+function arDetectFist(now) {
+  if (ar.demo || !ar.raw) return;
+  for (const side of ['L', 'R']) {
+    const h = ar.sm[side];
+    if (!h || now - ar.seen[side] > 200) { ar.fist[side] = 0; continue; }
+    const palm = Math.hypot(h[9].x - h[0].x, h[9].y - h[0].y) || 1;
+    let d = 0; for (const t of [8, 12, 16, 20]) d += Math.hypot(h[t].x - h[0].x, h[t].y - h[0].y);
+    const closed = d / 4 / palm < 1.15;
+    if (closed) {
+      if (!ar.fist[side]) ar.fist[side] = now;
+      else if (now - ar.fist[side] > 550 && ar.cool < now) { ar.cool = now + 1300; ar.fist[side] = 0; arSetFigure(ar.fig + 1, now); }
+    } else ar.fist[side] = 0;
+  }
+}
+function arDraw(now) {
+  const c = arCtx, t = now / 1000, W = ar.W, H = ar.H, d = ar.dpr;
+  c.setTransform(d, 0, 0, d, 0, 0);
+  c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
+  // --- background
+  if (!ar.demo && cam.on && camVideo.readyState >= 2) {
+    const sc = Math.max(W / ar.vw, H / ar.vh), dw = ar.vw * sc, dh = ar.vh * sc;
+    c.save(); c.translate(W, 0); c.scale(-1, 1);
+    c.drawImage(camVideo, (W - dw) / 2, (H - dh) / 2, dw, dh);
+    c.restore();
+    c.fillStyle = 'rgba(6,4,18,0.5)'; c.fillRect(0, 0, W, H);
+  } else {
+    const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0b0820'); g.addColorStop(1, '#050310');
+    c.fillStyle = g; c.fillRect(0, 0, W, H);
+    for (let k = 0; k < 40; k++) {              // soft bokeh
+      const bx = (Math.sin(k * 12.9898) * 43758.5453 % 1 + 1) % 1 * W, by = (Math.sin(k * 78.233) * 12543.123 % 1 + 1) % 1 * H;
+      const r = 20 + (k % 7) * 9, a = 0.025 + 0.02 * Math.sin(t * 0.7 + k);
+      c.fillStyle = `hsla(${arHue(k * 5, t)},80%,60%,${a})`; c.beginPath(); c.arc(bx, by + Math.sin(t * 0.3 + k) * 10, r, 0, TAU); c.fill();
+    }
+  }
+  const vg = c.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.3, W / 2, H / 2, Math.max(W, H) * 0.75);
+  vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.65)');
+  c.fillStyle = vg; c.fillRect(0, 0, W, H);
+  const ghostA = ar.ghost ? 0.4 : 1;
+  // --- hand skeleton
+  if (ar.opts.skeleton) {
+    c.lineCap = 'round';
+    for (const side of ['L', 'R']) {
+      const h = ar.sm[side]; if (!h) continue;
+      c.strokeStyle = `rgba(200,220,255,${0.18 * ghostA})`; c.lineWidth = 2;
+      c.beginPath(); for (const [i, j] of BONES) { c.moveTo(h[i].x, h[i].y); c.lineTo(h[j].x, h[j].y); } c.stroke();
+    }
+  }
+  // --- trails (persistent glow layer)
+  if (ar.opts.trails) {
+    const tc = trailCtx;
+    tc.setTransform(d, 0, 0, d, 0, 0);
+    tc.globalCompositeOperation = 'destination-out'; tc.fillStyle = 'rgba(0,0,0,0.18)'; tc.fillRect(0, 0, W, H);
+    tc.globalCompositeOperation = 'lighter';
+    arStrokeRange(tc, 0, AN, 10, 0.07 * ghostA, t, false);
+    c.globalCompositeOperation = 'lighter'; c.setTransform(1, 0, 0, 1, 0, 0);
+    c.drawImage(trailCanvas, 0, 0);
+    c.setTransform(d, 0, 0, d, 0, 0);
+  }
+  // --- string: layered glow + bright core
+  c.globalCompositeOperation = 'lighter';
+  arStrokeRange(c, 0, AN, 22, 0.06 * ghostA, t, false);
+  arStrokeRange(c, 0, AN, 11, 0.16 * ghostA, t, false);
+  c.globalCompositeOperation = 'source-over';
+  arStrokeRange(c, 0, AN, 4.5, 0.95 * ghostA, t, false);
+  c.globalCompositeOperation = 'lighter';
+  arStrokeRange(c, 0, AN, 1.6, 0.9 * ghostA, t, true);
+  // --- over/under at crossings
+  const X = arCrossings();
+  for (const x of X) {
+    const k = x.over, i0 = (k - 3 + AN) % AN;
+    c.globalCompositeOperation = 'source-over';
+    c.lineCap = 'butt'; c.strokeStyle = `rgba(4,2,12,${0.85 * ghostA})`; c.lineWidth = 11;
+    c.beginPath(); c.moveTo(ar.px[(k - 2 + AN) % AN], ar.py[(k - 2 + AN) % AN]);
+    for (let q = -1; q <= 3; q++) { const m = (k + q + AN) % AN; c.lineTo(ar.px[m], ar.py[m]); } c.stroke();
+    arStrokeRange(c, i0, 7, 4.5, 0.95 * ghostA, t, false);
+    c.globalCompositeOperation = 'lighter';
+    arStrokeRange(c, i0, 7, 1.6, 0.9 * ghostA, t, true);
+    if (ar.opts.sparks && Math.random() < 0.015) arSpark(x.x, x.y, (Math.random() - 0.5) * 2, -Math.random() * 2, 30, 2.2, arHue(k, t));
+  }
+  // --- light pulses travelling along the loop
+  c.globalCompositeOperation = 'lighter';
+  for (let p = 0; p < 3; p++) {
+    const pos = (t * 38 + p * AN / 3) % AN, i = Math.floor(pos);
+    const x = ar.px[i], y = ar.py[i];
+    const gr = c.createRadialGradient(x, y, 0, x, y, 26);
+    gr.addColorStop(0, `hsla(${arHue(i, t)},100%,92%,${0.9 * ghostA})`); gr.addColorStop(0.3, `hsla(${arHue(i, t)},100%,70%,${0.35 * ghostA})`); gr.addColorStop(1, 'hsla(0,0%,0%,0)');
+    c.fillStyle = gr; c.beginPath(); c.arc(x, y, 26, 0, TAU); c.fill();
+  }
+  // --- fingertip orbs and loops
+  const Wp = ar.lastW || [];
+  const looped = new Set(Wp.filter(w => w.pin).map(w => w.code));
+  for (const side of ['L', 'R']) {
+    const h = ar.sm[side]; if (!h) continue;
+    for (const tp of TIP) {
+      const p = h[tp], on = looped.has(side + tp), hue = arHue(tp * 9, t);
+      const r = on ? 16 : 9;
+      const gr = c.createRadialGradient(p.x, p.y, 0, p.x, p.y, r * 2.2);
+      gr.addColorStop(0, `hsla(${hue},100%,90%,${(on ? 0.85 : 0.35) * ghostA})`); gr.addColorStop(1, 'hsla(0,0%,0%,0)');
+      c.fillStyle = gr; c.beginPath(); c.arc(p.x, p.y, r * 2.2, 0, TAU); c.fill();
+      if (on) {
+        c.strokeStyle = `hsla(${hue},100%,75%,${0.9 * ghostA})`; c.lineWidth = 2.5;
+        c.beginPath(); c.arc(p.x, p.y, 11 + Math.sin(t * 4 + tp) * 1.5, 0, TAU); c.stroke();
+      }
+    }
+    if (ar.fist[side]) {
+      const k = Math.min(1, (now - ar.fist[side]) / 550), p = h[9];
+      c.strokeStyle = 'rgba(255,255,255,0.9)'; c.lineWidth = 4;
+      c.beginPath(); c.arc(p.x, p.y, 40, -Math.PI / 2, -Math.PI / 2 + TAU * k); c.stroke();
+    }
+  }
+  // --- sparks
+  for (let s = ar.sparks.length - 1; s >= 0; s--) {
+    const q = ar.sparks[s];
+    q.x += q.vx; q.y += q.vy; q.vy += 0.05; q.vx *= 0.98; q.life--;
+    if (q.life <= 0) { ar.sparks.splice(s, 1); continue; }
+    const a = q.life / q.max, hue = q.hue ?? arHue(s * 7, t);
+    c.fillStyle = `hsla(${hue},100%,${70 + 25 * a}%,${a})`;
+    c.beginPath(); c.arc(q.x, q.y, q.size * (0.5 + a), 0, TAU); c.fill();
+  }
+  c.globalCompositeOperation = 'source-over';
+}
+function arFrame(now) {
+  if (!ar.on) return;
+  if (!ar.demo && cam.on) { ar.vw = camVideo.videoWidth || 1280; ar.vh = camVideo.videoHeight || 720; } else { ar.vw = 1280; ar.vh = 720; }
+  arUpdateHands(now);
+  arDetectFist(now);
+  const W = arWaypoints();
+  ar.lastW = W;
+  arPhysics(W, now);
+  if (ar.opts.auto && now - ar.autoT > 7000) arSetFigure(ar.fig + 1, now);
+  arDraw(now);
+  const hint = $('arHint');
+  const msg = ar.demo ? 'Demo hands · press 📷 to use your camera'
+    : !cam.on ? (cam.loading ? 'Starting camera…' : 'Camera off')
+    : ar.ghost ? 'Hold up both hands, palms toward the camera, fingers spread'
+    : 'Make a fist to switch figure · yank your hands apart to snap the string';
+  if (hint.textContent !== msg) hint.textContent = msg;
+}
+async function openAR(demo) {
+  for (const c of cam.ctl.values()) releaseHand(c);
+  cam.ctl.clear();
+  ar.on = true; arEl.hidden = false; arResize();
+  ar.sparks = []; ar.started = false; ar.sm = { L: null, R: null }; ar.seen = { L: -1e9, R: -1e9 };
+  trailCtx.clearRect(0, 0, trailCanvas.width, trailCanvas.height);
+  ar.demo = !!demo; ar.opts.auto = !!demo; syncArToggles();
+  updateCamUI();
+  arUpdateHands(performance.now());
+  arSetFigure(ar.fig, performance.now());
+  if (!demo) {
+    if (!cam.on) await startCam();
+    if (!cam.on && ar.on) { ar.demo = true; ar.opts.auto = true; syncArToggles(); toast('No camera available here — showing demo hands'); }
+  }
+}
+function closeAR() { ar.on = false; arEl.hidden = true; updateCamUI(); }
+function syncArToggles() {
+  document.querySelectorAll('#arToggles button').forEach(b => b.classList.toggle('on', !!ar.opts[b.dataset.o]));
+  $('arCamBtn').textContent = ar.demo ? '📷 Use camera' : '🤖 Demo hands';
+}
+function arSnapshot() {
+  let framed = true; try { framed = window.self !== window.top; } catch (_) {}
+  if (framed) { toast('Saving pictures works when the page is opened directly (file or GitHub Pages)'); return; }
+  try {
+    arCanvas.toBlob(b => {
+      if (!b) { toast("Couldn't capture the picture"); return; }
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(b); a.download = `string-figure-${AR_FIGS[ar.fig].name.replace(/\W+/g, '-').toLowerCase()}.png`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+      toast('📸 Saved a picture of your figure');
+    });
+  } catch (_) { toast('Saving pictures is blocked here — open the file directly to save'); }
+}
+// AR controls
+$('arDots').innerHTML = AR_FIGS.map((f, i) => `<button aria-label="${f.name}" title="${f.name}"></button>`).join('');
+$('arDots').addEventListener('click', e => { const b = e.target.closest('button'); if (b) arSetFigure([...$('arDots').children].indexOf(b), performance.now()); });
+$('arPrev').addEventListener('click', () => arSetFigure(ar.fig - 1, performance.now()));
+$('arNext').addEventListener('click', () => arSetFigure(ar.fig + 1, performance.now()));
+$('arClose').addEventListener('click', closeAR);
+$('arShot').addEventListener('click', arSnapshot);
+$('arTheme').innerHTML = Object.entries(AR_THEMES).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join('');
+$('arTheme').addEventListener('change', e => { ar.theme = e.target.value; });
+$('arToggles').addEventListener('click', e => { const b = e.target.closest('button[data-o]'); if (!b) return; ar.opts[b.dataset.o] = !ar.opts[b.dataset.o]; ar.autoT = performance.now(); syncArToggles(); });
+$('arCamBtn').addEventListener('click', async () => {
+  if (ar.demo) { ar.demo = false; ar.opts.auto = false; syncArToggles(); if (!cam.on) await startCam(); if (!cam.on) { ar.demo = true; ar.opts.auto = true; syncArToggles(); toast('No camera available here — showing demo hands'); } }
+  else { ar.demo = true; ar.opts.auto = true; syncArToggles(); }
+});
+$('arBtn').addEventListener('click', () => openAR(false));
+
 window.addEventListener('keydown', e => {
   if (!gModal.hidden) { if (e.key === 'Escape') closeGuide(); return; }
+  if (ar.on) {
+    if (e.key === 'Escape') closeAR();
+    else if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); arSetFigure(ar.fig + 1, performance.now()); }
+    else if (e.key === 'ArrowLeft') arSetFigure(ar.fig - 1, performance.now());
+    return;
+  }
+  if (e.key === 'a' || e.key === 'A') { openAR(false); return; }
   if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); return; }
   if (e.key === 'r' || e.key === 'R') resetString();
@@ -1920,7 +2428,7 @@ updateUI();
 requestAnimationFrame(t => { last = t; frame(t); });
 
 // expose a tiny API for debugging / automation
-window.cradle = { morphTo, undo, N, params, feedHands: (h, t) => { cam.A = 4 / 3; feedHands(h, t ?? performance.now()); }, camState: () => [...cam.ctl.entries()].map(([k, c]) => ({ k, pinching: c.pinching, pinch: !!c.pinch, pt: c.pinchPt, tips: [...c.tx].map((x, j) => [Math.round(x), Math.round(c.ty[j])]) })),
+window.cradle = { morphTo, undo, N, params, arSynth: synthHand, openAR, closeAR, arSetFigure: i => arSetFigure(i, performance.now()), ar, feedHands: (h, t) => { cam.A = 4 / 3; feedHands(h, t ?? performance.now()); }, camState: () => [...cam.ctl.entries()].map(([k, c]) => ({ k, pinching: c.pinching, pinch: !!c.pinch, pt: c.pinchPt, tips: [...c.tx].map((x, j) => [Math.round(x), Math.round(c.ty[j])]) })),
   state: () => ({ mode, currentForm, step: guided.step, done: guided.done.slice(), atts: atts.length, crossings: crossings.length, stretch: stats.stretch, undo: undoStack.length }),
   toScreen: (x, y) => ({ x: x * view.s + view.ox, y: y * view.s + view.oy }),
   particle: i => ({ x: px[i], y: py[i] }),
