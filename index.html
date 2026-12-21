@@ -2,2023 +2,299 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0b0d14">
-<title>Cat's Cradle — String Physics Simulator</title>
-<meta name="claude:search" content="An interactive string-game simulator where two pairs of cartoon hands hold a glowing physics-driven loop of string. Drag fingertips, pinch and loop strands, or follow a guided tutorial through classic string figures like Soldier's Bed, Diamonds and Cat's Eye. Dark-mode canvas with a control panel for tension, gravity and string material.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#05030f">
+<title>String Theory — Cat's Cradle on your real hands</title>
+<meta name="claude:search" content="A webcam toy that tracks your real hands and strings a glowing, physics-driven loop between your fingertips, like a magical cat's cradle. Make a fist to change figure, flash a peace sign to change style, clap for shockwaves, pinch both hands to charge a supernova, and flick fingers to pluck notes. Neon, electric, silk, fire, galaxy and chroma looks with kaleidoscope, echo and trail effects.">
 <style>
-  :root{
-    --bg:#0b0d14; --panel:#11141f; --card:#161a28; --line:#252b40; --line2:#30374f;
-    --text:#e7e9f3; --muted:#8c93ad; --accent:#7c9cff; --accent2:#3dffb5; --warn:#ffb547; --danger:#ff6b7a;
-  }
-  *{box-sizing:border-box}
-  html,body{margin:0;height:100%;background:var(--bg);color:var(--text);
-    font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow:hidden;
-    -webkit-tap-highlight-color:transparent}
-  #app{display:flex;width:100vw;height:100vh;height:100dvh}
-  #stage{position:relative;flex:1;min-width:0;min-height:0;background:radial-gradient(1200px 800px at 50% 40%,#141829 0%,#0b0d14 70%)}
-  #cv{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair;user-select:none;-webkit-user-select:none}
-  #hud{position:absolute;left:12px;top:10px;pointer-events:none;display:flex;flex-direction:column;gap:4px}
-  #hud .t1{font-size:13px;font-weight:700;letter-spacing:.3px;color:#fff;text-shadow:0 1px 6px #000}
-  #hud .t2{font-size:11px;color:var(--muted);text-shadow:0 1px 4px #000}
-  #toast{position:absolute;left:50%;top:14px;transform:translate(-50%,-10px);background:rgba(22,26,40,.94);
-    border:1px solid var(--line2);color:var(--text);padding:8px 14px;border-radius:10px;font-size:13px;opacity:0;
-    transition:opacity .2s,transform .2s;pointer-events:none;box-shadow:0 8px 30px rgba(0,0,0,.45);max-width:80%;text-align:center}
+  /*
+  VOICE   playful, magical, night-time — a toy that feels like a spell
+  IDEA    a cat's cradle made of light, strung on your own fingers
+  PICTURE your mirrored camera image with glowing string figures pinned to your fingertips
+  COLOUR  deep violet-black night; the string carries all the colour (neon cyan/magenta by default)
+  TYPE    system sans, heavy gradient titles, small calm UI glass chips
+  */
+  :root{--glass:rgba(16,12,36,.62);--line:rgba(255,255,255,.14);--ink:#f2efff;--muted:#b9b3dd;--accent:#ff6bf2;--accent2:#6bf5ff}
+  *{box-sizing:border-box;min-width:0}
+  html,body{margin:0;height:100%;background:#05030f;color:var(--ink);overflow:hidden;
+    font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-tap-highlight-color:transparent}
+  #c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+  video{display:none}
+  button,select{font-family:inherit}
+  .glass{background:var(--glass);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line)}
+  .chip{min-height:40px;padding:8px 13px;border-radius:12px;color:var(--ink);font-size:13.5px;font-weight:650;cursor:pointer;white-space:nowrap}
+  .chip:hover{background:rgba(48,36,96,.75)}
+  .chip:focus-visible,.round:focus-visible,.big:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+  .chip.on{background:linear-gradient(135deg,rgba(255,107,242,.55),rgba(107,245,255,.4));border-color:rgba(255,255,255,.4)}
+  .round{width:44px;height:44px;border-radius:14px;color:var(--ink);font-size:18px;cursor:pointer;display:grid;place-items:center}
+  .round.on{background:rgba(255,80,110,.6)}
+  #hud{position:fixed;inset:0;pointer-events:none}
+  #hud[hidden]{display:none}
+  #hud>*{pointer-events:auto}
+  #title{position:absolute;left:max(16px,env(safe-area-inset-left));top:max(14px,env(safe-area-inset-top));pointer-events:none;max-width:60vw}
+  #figName{font-size:clamp(28px,5vw,52px);font-weight:850;letter-spacing:-.6px;line-height:1.02;
+    background:linear-gradient(90deg,var(--accent2),var(--accent),#ffd36b);-webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 3px 18px rgba(0,0,0,.7))}
+  #figSub{font-size:14.5px;color:#e4ddff;opacity:.9;margin-top:5px;text-shadow:0 1px 8px #000}
+  #title.pop{animation:pop .7s cubic-bezier(.2,1.5,.4,1)}
+  @keyframes pop{from{transform:translateY(-12px) scale(.92);opacity:0}to{transform:none;opacity:1}}
+  #tools{position:absolute;right:max(14px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;max-width:52vw}
+  #dock{position:absolute;left:0;right:0;bottom:max(12px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;align-items:center;padding:0 12px}
+  .row{display:flex;gap:6px;overflow-x:auto;max-width:100%;padding:2px 4px;scrollbar-width:none}
+  .row::-webkit-scrollbar{display:none}
+  .row>.chip{flex:none}
+  #hint{position:absolute;left:50%;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 104px);transform:translateX(-50%);padding:9px 16px;border-radius:99px;font-size:14px;
+    color:#fff;white-space:nowrap;max-width:min(560px,70vw);overflow:hidden;text-overflow:ellipsis;transition:opacity .3s;pointer-events:none}
+  #hint:empty{opacity:0}
+  #fx{position:absolute;right:max(14px,env(safe-area-inset-right));top:calc(max(14px,env(safe-area-inset-top)) + 56px);border-radius:16px;padding:12px;
+    display:grid;grid-template-columns:1fr 1fr;gap:6px;width:min(300px,calc(100vw - 28px))}
+  #fx[hidden]{display:none}
+  #fx h3{grid-column:1/-1;margin:2px 2px 4px;font-size:12px;letter-spacing:.06em;color:var(--muted);font-weight:700}
+  #fx .chip{text-align:left}
+  #toast{position:fixed;left:50%;top:max(84px,calc(env(safe-area-inset-top) + 74px));transform:translate(-50%,-10px);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;
+    transition:opacity .25s,transform .25s;pointer-events:none;max-width:86vw;text-align:center}
   #toast.show{opacity:1;transform:translate(-50%,0)}
-  #panel{width:350px;flex:none;background:var(--panel);border-left:1px solid var(--line);overflow-y:auto;
-    padding:14px 14px 24px;scrollbar-width:thin;scrollbar-color:#2a3048 transparent}
-  .brand{display:flex;align-items:center;gap:10px;margin:2px 2px 12px}
-  .brand h1{font-size:18px;margin:0;letter-spacing:.2px}
-  .brand p{margin:2px 0 0;font-size:12px;color:var(--muted)}
-  .logo{width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,#25304f,#161b2c);
-    display:grid;place-items:center;border:1px solid var(--line2)}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
-  .lbl{display:block;font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-bottom:8px}
-  .seg{display:flex;background:#0e111b;border:1px solid var(--line);border-radius:10px;padding:3px;gap:3px}
-  .seg button{flex:1;border:0;background:transparent;color:var(--muted);padding:8px 6px;border-radius:7px;font-weight:600;font-size:13px;cursor:pointer}
-  .seg button.on{background:linear-gradient(180deg,#2c3760,#222b4a);color:#fff;box-shadow:0 1px 0 rgba(255,255,255,.06) inset}
-  .seg.small button{font-size:12px;padding:6px 4px}
-  button{font-family:inherit}
-  .btn{border:1px solid var(--line2);background:#1c2133;color:var(--text);padding:8px 10px;border-radius:9px;font-size:13px;
-    font-weight:600;cursor:pointer;transition:background .15s,border-color .15s,transform .05s;white-space:nowrap}
-  .btn:hover{background:#232a40;border-color:#3b4466}
-  .btn:active{transform:translateY(1px)}
-  .btn.primary{background:linear-gradient(180deg,#4d68d8,#3a52b5);border-color:#5b77e8;color:#fff}
-  .btn.primary:hover{background:linear-gradient(180deg,#5874e6,#435cc2)}
-  .btn.danger{border-color:#5a2a35;background:#2a1820;color:#ffc2ca}
-  .btn.danger:hover{background:#38202a}
-  .btn.toggle.on{background:#3b2c12;border-color:#a8761c;color:#ffd27a}
-  .btn:disabled{opacity:.45;cursor:not-allowed}
-  .row{display:flex;gap:8px;align-items:center}
-  .row>*{flex:1}
-  .row + .row{margin-top:8px}
-  select{width:100%;background:#0e111b;color:var(--text);border:1px solid var(--line2);border-radius:9px;padding:8px;font-size:13px}
-  .stepHead{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted)}
-  .tag{font-size:11px;padding:3px 8px;border-radius:99px;border:1px solid var(--line2);background:#0e111b}
-  .tag.p1{color:#b9bcff;border-color:#4b4f8a}
-  .tag.p2{color:#8ff0e4;border-color:#2f6b72}
-  #stepTitle{margin:8px 0 6px;font-size:17px}
-  #stepText{margin:0 0 10px;font-size:13px;line-height:1.5;color:#c6cadb}
-  #pickList{list-style:none;padding:0;margin:0 0 10px;display:flex;flex-direction:column;gap:6px}
-  #pickList li{display:flex;gap:8px;align-items:flex-start;font-size:12.5px;line-height:1.35;padding:7px 8px;border-radius:8px;
-    background:#0f1320;border:1px solid var(--line)}
-  #pickList li .box{flex:none;width:16px;height:16px;border-radius:5px;border:1.5px solid #ffd65a;margin-top:1px;display:grid;place-items:center;font-size:11px}
-  #pickList li.done{opacity:.7}
-  #pickList li.done .box{background:#2ecc8f;border-color:#2ecc8f;color:#062}
-  .dots{display:flex;gap:5px;justify-content:center;margin-top:10px}
-  .dots span{width:8px;height:8px;border-radius:50%;background:#2a3048;cursor:pointer}
-  .dots span.on{background:var(--accent)}
-  .dots span.past{background:#4a5a9a}
-  .slider{margin:9px 0}
-  .slider .top{display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:4px}
-  .slider .top span:last-child{color:var(--muted);font-variant-numeric:tabular-nums}
-  input[type=range]{width:100%;-webkit-appearance:none;appearance:none;height:6px;background:#0e111b;border-radius:99px;border:1px solid var(--line);outline:none}
-  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:#dfe5ff;border:3px solid #4d68d8;cursor:pointer}
-  input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#dfe5ff;border:3px solid #4d68d8;cursor:pointer}
-  .checks{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}
-  .checks label{display:flex;gap:6px;align-items:center;font-size:12.5px;color:#c6cadb;cursor:pointer}
-  .checks input{accent-color:#4d68d8}
-  .swatches{display:flex;gap:8px}
-  .sw{flex:1;border:1px solid var(--line2);background:#0e111b;border-radius:10px;padding:8px 6px;color:var(--text);font-size:11.5px;font-weight:600;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px}
-  .sw i{display:block;width:100%;height:8px;border-radius:99px}
-  .sw.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
-  .hint{font-size:12px;color:var(--muted);line-height:1.5;margin:8px 0 0}
-  .help ul{margin:0;padding-left:18px;font-size:12.5px;line-height:1.6;color:#c6cadb}
-  .help b{color:#fff}
-  #stats{font-size:11px;color:var(--muted);text-align:center;font-variant-numeric:tabular-nums;margin-top:6px}
-  kbd{font-family:inherit;font-size:11px;background:#0e111b;border:1px solid var(--line2);border-bottom-width:2px;border-radius:5px;padding:0 5px}
-  /* webcam preview */
-  #camWrap{position:absolute;right:12px;bottom:12px;width:min(260px,40%);aspect-ratio:4/3;border-radius:12px;overflow:hidden;
-    border:1px solid var(--line2);background:#000;box-shadow:0 10px 30px rgba(0,0,0,.5)}
-  #camWrap[hidden]{display:none}
-  #camVideo{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;transform:scaleX(-1);opacity:.7}
-  #camCanvas{position:absolute;inset:0;width:100%;height:100%}
-  #camInfo{position:absolute;left:8px;top:6px;font-size:11px;color:#bff;text-shadow:0 1px 3px #000;font-variant-numeric:tabular-nums}
-  #camStatus.err{color:#ffb3bd}
-  #camStatus.ok{color:#9ff5d6}
-  .lbl2{font-size:12.5px;color:#c6cadb;flex:none}
-  .btn.big{width:100%;padding:11px 12px;font-size:14px}
-  /* real string guide */
-  .modal{position:fixed;inset:0;z-index:50;background:rgba(5,7,12,.72);display:grid;place-items:center;padding:16px}
-  .modal[hidden]{display:none}
-  .mBox{width:min(980px,100%);max-height:min(860px,100%);background:var(--panel);border:1px solid var(--line2);border-radius:16px;
-    display:grid;grid-template-columns:230px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.6)}
-  .mBox>header{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line)}
-  .mBox>header h2{margin:0;font-size:18px}
-  .mBox>header p{margin:2px 0 0;font-size:12.5px;color:var(--muted)}
-  #gNav{border-right:1px solid var(--line);overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:4px}
-  #gNav button{text-align:left;border:1px solid transparent;background:transparent;color:#c6cadb;padding:9px 10px;border-radius:9px;cursor:pointer;font-size:13.5px}
-  #gNav button small{display:block;color:var(--muted);font-size:11.5px;margin-top:2px}
-  #gNav button.on{background:#1c2236;border-color:var(--line2);color:#fff}
-  #gBody{overflow-y:auto;padding:18px 22px 26px;font-size:14.5px;line-height:1.6;color:#d4d7e4}
-  #gBody h3{margin:0 0 6px;font-size:22px;color:#fff}
-  #gBody h4{margin:18px 0 6px;font-size:15px;color:#fff}
-  #gBody .chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
-  #gBody .chips span{font-size:11.5px;padding:3px 9px;border-radius:99px;background:#0e111b;border:1px solid var(--line2);color:#c6cadb}
-  #gBody ol{padding-left:0;list-style:none;counter-reset:st;margin:10px 0}
-  #gBody ol li{counter-increment:st;position:relative;padding:8px 10px 8px 44px;margin-bottom:6px;background:#141828;border:1px solid var(--line);border-radius:10px}
-  #gBody ol li::before{content:counter(st);position:absolute;left:10px;top:8px;width:24px;height:24px;border-radius:50%;background:#2c3760;color:#fff;
-    font-size:12.5px;font-weight:700;display:grid;place-items:center}
-  #gBody ol li b.fig{color:#3dffb5}
-  #gBody .tip{background:#1d1a0e;border:1px solid #4d4220;color:#f3e2b0;border-radius:10px;padding:10px 12px;margin:12px 0;font-size:13.5px}
-  #gBody dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 14px;margin:8px 0}
-  #gBody dt{font-weight:700;color:#fff}
-  #gBody dd{margin:0}
-  #gBody .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
-  @media (max-width:700px){ .mBox{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr)} #gNav{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line)} #gNav button{flex:none} }
-  /* AR string mode */
-  #ar{position:fixed;inset:0;z-index:60;background:#05030f;overflow:hidden}
-  #ar[hidden]{display:none}
-  #arCanvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-  .arTop{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;
-    padding:max(14px,env(safe-area-inset-top)) 16px 0;pointer-events:none;flex-wrap:wrap}
-  .arTop>*{pointer-events:auto}
-  .arTitle{color:#fff;text-shadow:0 2px 18px rgba(0,0,0,.8)}
-  .arTitle #arName{font-size:clamp(26px,4.4vw,46px);font-weight:800;letter-spacing:-.5px;line-height:1.05;
-    background:linear-gradient(90deg,#8ffcff,#ff7af5,#ffd36b);-webkit-background-clip:text;background-clip:text;color:transparent}
-  .arTitle #arSub{font-size:14px;color:#d9d6ff;opacity:.85;margin-top:4px}
-  .arTitle.pop{animation:arPop .7s cubic-bezier(.2,1.4,.4,1)}
-  @keyframes arPop{from{transform:translateY(-10px) scale(.94);opacity:0}to{transform:none;opacity:1}}
-  @media (prefers-reduced-motion:reduce){.arTitle.pop{animation:none}}
-  .arBar{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;align-items:center}
-  .arBar select{width:auto}
-  .arBar button,.arBar select{background:rgba(18,14,40,.72);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#fff;
-    border:1px solid rgba(255,255,255,.16);border-radius:10px;padding:8px 11px;font-size:13px;font-weight:600;cursor:pointer;min-height:38px;font-family:inherit}
-  .arBar button:hover{background:rgba(40,32,80,.8)}
-  #arToggles{display:flex;gap:4px}
-  #arToggles button.on{background:rgba(124,92,255,.55);border-color:rgba(190,170,255,.6)}
-  .arHint{position:absolute;left:50%;bottom:max(64px,calc(env(safe-area-inset-bottom) + 56px));transform:translateX(-50%);padding:8px 14px;border-radius:99px;
-    background:rgba(10,8,28,.7);backdrop-filter:blur(8px);color:#e9e6ff;font-size:13.5px;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis;
-    border:1px solid rgba(255,255,255,.12)}
-  #arDots{position:absolute;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:8px}
-  #arDots button{width:12px;height:12px;border-radius:50%;border:0;background:rgba(255,255,255,.28);cursor:pointer;padding:0}
-  #arDots button.on{background:linear-gradient(90deg,#8ffcff,#ff7af5);box-shadow:0 0 12px #ff7af5;width:28px;border-radius:99px}
-  .arSide{position:absolute;top:50%;transform:translateY(-50%);width:48px;height:64px;border-radius:14px;border:1px solid rgba(255,255,255,.14);
-    background:rgba(18,14,40,.5);color:#fff;font-size:22px;cursor:pointer}
-  #arPrev{left:12px} #arNext{right:12px}
-  .btn.ar{background:linear-gradient(90deg,#5a2fd8,#c23bb8);border-color:#b267ff;color:#fff}
-  .btn.ar:hover{background:linear-gradient(90deg,#6a3fe8,#d24bc8)}
-  @media (max-width:860px){
-    #app{flex-direction:column}
-    #panel{width:100%;border-left:0;border-top:1px solid var(--line);max-height:44vh;max-height:44dvh;padding:10px}
-    #stage{flex:1}
-    .brand{display:none}
-  }
+  #rec{position:absolute;left:50%;top:max(60px,calc(env(safe-area-inset-top) + 50px));transform:translateX(-50%);padding:6px 12px;border-radius:99px;
+    font-size:13px;font-weight:700;color:#fff;background:rgba(220,30,60,.75);display:none}
+  #rec.on{display:block}
+  /* splash */
+  #splash{position:fixed;inset:0;display:grid;place-items:center;padding:24px;overflow-y:auto;
+    background:radial-gradient(900px 600px at 50% 35%,rgba(110,40,200,.35),transparent 70%),radial-gradient(700px 500px at 70% 80%,rgba(0,190,220,.18),transparent 70%),#05030f}
+  #splash[hidden]{display:none}
+  .card{width:min(640px,100%);text-align:center}
+  .card h1{margin:0;font-size:clamp(40px,8vw,72px);font-weight:900;letter-spacing:-1.5px;line-height:1;
+    background:linear-gradient(90deg,var(--accent2),var(--accent),#ffd36b);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .card p.lead{font-size:17px;color:#dcd6ff;line-height:1.5;margin:14px auto 22px;max-width:520px;text-wrap:balance}
+  .big{border:0;border-radius:16px;padding:16px 26px;font-size:18px;font-weight:800;color:#120626;cursor:pointer;
+    background:linear-gradient(135deg,var(--accent2),var(--accent));box-shadow:0 10px 40px rgba(255,107,242,.35)}
+  .big:disabled{opacity:.6;cursor:progress}
+  .moves{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin:26px 0 8px;text-align:left}
+  .move{border-radius:14px;padding:11px 12px;font-size:13.5px;color:#d8d2f7;line-height:1.4}
+  .move b{display:block;color:#fff;font-size:14.5px;margin-bottom:2px}
+  .move i{font-style:normal;font-size:22px;float:left;margin:2px 10px 0 0}
+  #status{min-height:22px;margin-top:14px;font-size:14px;color:#cfc8f5}
+  #status.err{color:#ffb3c1}
+  .small{font-size:12.5px;color:var(--muted);margin-top:16px}
+  .link{background:none;border:0;color:var(--accent2);text-decoration:underline;cursor:pointer;font-size:14px;padding:6px}
+  #help{position:fixed;inset:0;display:grid;place-items:center;background:rgba(3,2,10,.6);padding:20px}
+  #help[hidden]{display:none}
+  #help .card{border-radius:20px;padding:20px}
+  @media (max-width:640px){#title{max-width:100vw;right:16px} #tools{top:auto;bottom:118px;max-width:none} #fx{top:auto;bottom:170px} #hint{bottom:auto;top:max(96px,calc(env(safe-area-inset-top) + 86px))} #toast{top:max(150px,calc(env(safe-area-inset-top) + 140px))}}
+  @media (prefers-reduced-motion:reduce){#title.pop{animation:none}}
 </style>
 </head>
 <body>
-<div id="app">
-  <div id="stage">
-    <canvas id="cv" aria-label="Cat's Cradle string simulation canvas"></canvas>
-    <div id="hud"><div class="t1" id="hudTitle">Cat's Cradle</div><div class="t2" id="hudSub"></div></div>
-    <div id="toast"></div>
-    <div id="camWrap" hidden><video id="camVideo" playsinline muted></video><canvas id="camCanvas"></canvas><div id="camInfo"></div></div>
+<canvas id="c" aria-label="Your camera view with glowing string figures on your fingers"></canvas>
+<video id="v" playsinline muted></video>
+
+<div id="hud" hidden>
+  <div id="title"><div id="figName">Opening A</div><div id="figSub"></div></div>
+  <div id="hint" class="glass"></div>
+  <div id="rec">● REC</div>
+  <div id="tools">
+    <button class="round glass" id="bSound" title="Sound on/off (M)" aria-label="Sound">🔊</button>
+    <button class="round glass" id="bFx" title="Effects (E)" aria-label="Effects">✨</button>
+    <button class="round glass" id="bShot" title="Snapshot (P)" aria-label="Snapshot">📸</button>
+    <button class="round glass" id="bRec" title="Record a clip (R)" aria-label="Record">⏺</button>
+    <button class="round glass" id="bHelp" title="Moves (H)" aria-label="Help">?</button>
   </div>
-
-  <aside id="panel">
-    <header class="brand">
-      <div class="logo">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#3dffb5" stroke-width="1.8" stroke-linecap="round">
-          <path d="M3 6 L21 6 M3 18 L21 18 M3 6 L21 18 M3 18 L21 6"/><circle cx="3" cy="6" r="1.6" fill="#3dffb5"/><circle cx="21" cy="6" r="1.6" fill="#3dffb5"/><circle cx="3" cy="18" r="1.6" fill="#3dffb5"/><circle cx="21" cy="18" r="1.6" fill="#3dffb5"/>
-        </svg>
-      </div>
-      <div><h1>Cat's Cradle</h1><p>Verlet string physics · two players</p></div>
-    </header>
-
-    <section class="card">
-      <span class="lbl">With your real hands</span>
-      <button class="btn ar big" id="arBtn" title="Glowing string figures drawn on your real fingers through the webcam (A)">✨ String on my real fingers (AR)</button>
-      <button class="btn primary big" style="margin-top:8px" id="camBtn" title="Track your hands with the webcam (H)">📷 Use my real hands</button>
-      <div class="row" style="margin-top:8px">
-        <span class="lbl2">Controls</span>
-        <select id="camTarget" aria-label="Which player your hands control">
-          <option value="auto">Whoever holds the string</option>
-          <option value="1">Player 1</option>
-          <option value="2">Player 2</option>
-          <option value="both">Two people (left = P1, right = P2)</option>
-        </select>
-      </div>
-      <p class="hint" id="camStatus">Hold both hands up to your webcam, palms toward the camera, fingers spread. Your fingertips move the pegs. Pinch thumb + index together to grab a strand, then open them over another finger to loop it on.</p>
-      <button class="btn big" id="guideBtn" style="margin-top:10px" title="Step-by-step figures to make with a real loop of string (G)">✋ Real string guide</button>
-    </section>
-
-    <section class="card">
-      <span class="lbl">Mode</span>
-      <div class="seg" id="modeSeg">
-        <button data-mode="guided" class="on">Guided Tutorial</button>
-        <button data-mode="free">Free Play</button>
-      </div>
-    </section>
-
-    <section class="card" id="guideCard">
-      <div class="stepHead"><span id="stepNum">Step 1 / 8</span><span id="holderTag" class="tag p1">Player 1 holds</span></div>
-      <h2 id="stepTitle">—</h2>
-      <p id="stepText"></p>
-      <ul id="pickList"></ul>
-      <div class="row">
-        <button class="btn" id="prevStep" title="Previous step">◀ Prev</button>
-        <button class="btn primary" id="autoStep" title="Let the simulation perform this move (Space)">Auto-perform</button>
-        <button class="btn" id="nextStep" title="Skip to next step">Next ▶</button>
-      </div>
-      <div class="dots" id="stepDots"></div>
-    </section>
-
-    <section class="card">
-      <span class="lbl" id="formLbl">Formation presets</span>
-      <div class="row">
-        <select id="formSel" aria-label="Formation preset"></select>
-        <button class="btn primary" id="morphBtn" style="flex:none">Morph</button>
-      </div>
-    </section>
-
-    <section class="card">
-      <span class="lbl">Hands &amp; grabbing</span>
-      <div class="seg small" id="grabSeg">
-        <button data-g="auto" class="on" title="Grab fingertips at their centre, string elsewhere">Auto</button>
-        <button data-g="finger" title="Only drag finger anchors">Fingers</button>
-        <button data-g="string" title="Only pinch / scoop string">String</button>
-      </div>
-      <div class="row" style="margin-top:8px">
-        <button class="btn toggle" id="lockBtn" title="Tap a finger to pin/unpin it. Drag a finger to place it and lock it there. (L)">🔒 Pin/Lock Finger</button>
-        <button class="btn" id="unlockAll" style="flex:none">Unlock all</button>
-      </div>
-      <p class="hint">Pinned fingers hold their position and tension while you work other fingers. Double-tap any fingertip to toggle its pin. Long-press / right-click a fingertip to drop all its loops.</p>
-    </section>
-
-    <section class="card">
-      <span class="lbl">Physics</span>
-      <div class="slider"><div class="top"><span>String Tension</span><span id="v_tension"></span></div><input type="range" id="s_tension" min="0" max="1" step="0.01" value="0.55"></div>
-      <div class="slider"><div class="top"><span>Elasticity</span><span id="v_elasticity"></span></div><input type="range" id="s_elasticity" min="0" max="1" step="0.01" value="0.3"></div>
-      <div class="slider"><div class="top"><span>Gravity</span><span id="v_gravity"></span></div><input type="range" id="s_gravity" min="0" max="1" step="0.01" value="0.03"></div>
-      <div class="slider"><div class="top"><span>Damping</span><span id="v_damping"></span></div><input type="range" id="s_damping" min="0" max="1" step="0.01" value="0.35"></div>
-      <div class="checks">
-        <label><input type="checkbox" id="c_self" checked> Self-collision</label>
-        <label><input type="checkbox" id="c_slide" checked> Loops slide</label>
-        <label><input type="checkbox" id="c_hold" checked> Crossing friction</label>
-        <label><input type="checkbox" id="c_labels" checked> Finger labels</label>
-      </div>
-    </section>
-
-    <section class="card">
-      <span class="lbl">String material</span>
-      <div class="swatches" id="swatches">
-        <button class="sw on" data-m="neon"><i style="background:linear-gradient(90deg,#3dffb5,#8affd9);box-shadow:0 0 8px #3dffb5"></i>Neon Yarn</button>
-        <button class="sw" data-m="red"><i style="background:repeating-linear-gradient(60deg,#c7352b 0 4px,#8e1f18 4px 7px)"></i>Red Twine</button>
-        <button class="sw" data-m="rainbow"><i style="background:linear-gradient(90deg,#ff4d4d,#ffb84d,#f2ff4d,#4dff88,#4dd2ff,#7a4dff,#ff4dd2)"></i>Rainbow Cord</button>
-      </div>
-    </section>
-
-    <section class="card">
-      <div class="row">
-        <button class="btn" id="undoBtn" title="Ctrl/Cmd + Z">↶ Undo Last Move</button>
-        <button class="btn danger" id="resetBtn" title="R">⟲ Reset String</button>
-      </div>
-    </section>
-
-    <section class="card help">
-      <span class="lbl">How to play</span>
-      <ul>
-        <li><b>Drag a fingertip</b> to move it; the string resists over-stretching and drags unpinned fingers along.</li>
-        <li><b>Pinch</b> any strand to pull or scoop it. A pinched strand is lifted <i>over</i> the others.</li>
-        <li><b>Drop</b> a pinched strand on a fingertip to loop it on. Grab a loop at a fingertip to lift it off and transfer it.</li>
-        <li><b>Guided:</b> drag each <span style="color:#ffd65a">glowing strand</span> into its pulsing target ring.</li>
-        <li>Multi-touch works: hold with one finger, pull with another.</li>
-        <li><b>Real hands:</b> ✨ draws glowing string figures on your real fingers, 📷 drives the pegs with your webcam, and the ✋ guide shows real figures to make.</li>
-        <li><kbd>Space</kbd> auto-step · <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo · <kbd>R</kbd> reset · <kbd>L</kbd> lock tool · <kbd>H</kbd> hands · <kbd>A</kbd> AR · <kbd>G</kbd> guide</li>
-      </ul>
-    </section>
-    <div id="stats"></div>
-  </aside>
-</div>
-
-<div id="ar" hidden>
-  <canvas id="arCanvas" aria-label="Augmented-reality string figure view"></canvas>
-  <div class="arTop">
-    <div class="arTitle"><div id="arName">Opening A</div><div id="arSub"></div></div>
-    <div class="arBar">
-      <div id="arToggles">
-        <button data-o="trails" title="Motion trails">Trails</button>
-        <button data-o="sparks" title="Sparks">Sparks</button>
-        <button data-o="skeleton" title="Show hand tracking lines">Hands</button>
-        <button data-o="auto" title="Change figure every few seconds">Auto</button>
-      </div>
-      <select id="arTheme" aria-label="Colour theme"></select>
-      <button id="arCamBtn">🤖 Demo hands</button>
-      <button id="arShot" title="Save a picture">📸</button>
-      <button id="arClose" title="Close (Esc)">✕</button>
-    </div>
+  <div id="fx" class="glass" hidden>
+    <h3>EFFECTS</h3>
+    <button class="chip glass" data-fx="trails">🌠 Trails</button>
+    <button class="chip glass" data-fx="kaleido">🔮 Kaleidoscope</button>
+    <button class="chip glass" data-fx="echo">👻 Echoes</button>
+    <button class="chip glass" data-fx="aura">🖐 Hand aura</button>
+    <button class="chip glass" data-fx="dust">✨ Stardust</button>
+    <button class="chip glass" data-fx="void">🌌 Void mode</button>
+    <button class="chip glass" data-fx="theremin">🎻 Theremin</button>
+    <button class="chip glass" data-fx="auto">🔁 Auto-cycle</button>
   </div>
-  <button class="arSide" id="arPrev" aria-label="Previous figure">‹</button>
-  <button class="arSide" id="arNext" aria-label="Next figure">›</button>
-  <div class="arHint" id="arHint"></div>
-  <div id="arDots"></div>
-</div>
-
-<div id="guideModal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="gTitle">
-  <div class="mBox">
-    <header>
-      <div><h2 id="gTitle">Real string guide</h2><p>Grab about 1.5–2 m (5–6 ft) of string, tie the ends into a loop, and follow along.</p></div>
-      <button class="btn" id="gClose" aria-label="Close guide">✕</button>
-    </header>
-    <nav id="gNav" aria-label="Figures"></nav>
-    <article id="gBody"></article>
+  <div id="dock">
+    <div class="row" id="figRow" aria-label="Figures"></div>
+    <div class="row" id="styleRow" aria-label="Styles"></div>
   </div>
 </div>
+
+<div id="help" hidden><div class="card glass" id="helpCard"></div></div>
+
+<div id="splash">
+  <div class="card">
+    <h1>String Theory</h1>
+    <p class="lead">A cat's cradle made of light, strung on <b>your own fingers</b>. Hold up both hands to the camera, palms facing it, fingers spread — the string stays on your fingertips whatever you do.</p>
+    <button class="big" id="start">✋ Start camera</button>
+    <div id="status" role="status" aria-live="polite"></div>
+    <div id="moves" class="moves"></div>
+    <div class="small">Hand tracking runs entirely in your browser (Google MediaPipe, downloaded once, about 8&nbsp;MB). Your video never leaves this device.</div>
+  </div>
+</div>
+
+<div id="toast" class="glass" role="status" aria-live="polite"></div>
 
 <script>
-(() => {
+{
 'use strict';
-
-/* =====================================================================
-   CONSTANTS
-   ===================================================================== */
-const N = 240;                 // particles in the closed loop (240 segments)
-const REG_W = 1000, REG_H = 800; // each player's region, world units
-const FR = 13;                 // fingertip peg radius
-const SW = 6;                  // string width
-const FROW = [0.05, 0.42, 0.60, 0.76, 0.92];   // finger rows (0 = near side, 1 = far side)
-const FU   = [0.13, 0.06, 0.05, 0.06, 0.085];  // finger column offset from the hand edge
-const FNAMES = ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky'];
-const FLETTER = ['T', 'I', 'M', 'R', 'P'];
-const FCODE = { T: 0, I: 1, M: 2, R: 3, P: 4 };
+const $ = id => document.getElementById(id);
 const TAU = Math.PI * 2;
-const HALO = 'rgba(13,16,27,0.94)';
-
-const MATERIALS = {
-  neon:    { main: '#3dffb5', edge: '#0a5c44', tick: 'rgba(0,75,52,0.55)', hi: 'rgba(225,255,244,0.75)', glow: 'rgba(61,255,181,0.14)' },
-  red:     { main: '#c7352b', edge: '#4f0f0a', tick: 'rgba(55,6,3,0.62)',   hi: 'rgba(255,196,176,0.42)', glow: null },
-  rainbow: { rainbow: true, edge: 'rgba(16,16,26,0.9)', tick: 'rgba(255,255,255,0.33)', hi: 'rgba(255,255,255,0.55)', glow: 'rgba(255,255,255,0.05)' }
-};
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
 
 /* =====================================================================
-   FORMATION LIBRARY
-   Each path is the closed loop's cyclic route, in the holder's frame:
-   'LT' = holder's viewer-left hand thumb, 'RI' = viewer-right index, ...
-   {v:[u,t]} = crossing friction node (u: 0..1 left→right, t: 0 = thumb row,
-   1 = index row). z = stacking depth used for over/under crossings.
+   FIGURES — a closed loop routed over hand landmarks.
+   'L8' = index tip of the hand on the left of the (mirrored) picture.
+   {g:[u,v]} = a crossing point in the figure frame: u 0→1 from the left
+   hand to the right, v 0 at the frame's bottom anchors, 1 at its top.
    ===================================================================== */
-const FORMS = {
-  pos1:     { name: 'Position 1 (setup)', holder: 1, path: ['LT', 'RT', 'RP', 'LP'] },
-  openA:    { name: 'Opening Position (Position A)', holder: 1,
-              path: ['LT', 'RT', { f: 'LI', z: 0.95 }, 'RP', 'LP', { f: 'RI', z: 0.05 }] },
-  soldier:  { name: "Soldier's Bed", holder: 2,
-              path: ['LT', 'LI', { v: [0.24, 0.12], z: 0.9 }, { v: [0.76, 0.12], z: 0.9 }, 'RI', 'RT',
-                     { v: [0.76, 0.88], z: 0.1 }, { v: [0.24, 0.88], z: 0.1 }] },
-  candles:  { name: 'Candles', holder: 1,
-              path: ['LT', 'RT', { v: [0.8, 0.7], z: 0.9 }, { v: [0.2, 0.7], z: 0.9 }, 'LT', 'LI', 'RI',
-                     { v: [0.8, 0.3], z: 0.1 }, { v: [0.2, 0.3], z: 0.1 }, 'LI'] },
-  manger:   { name: 'Manger', holder: 2,
-              path: ['LT', 'RT', { f: 'LI', z: 0.9 }, 'LP', 'RP', { f: 'RI', z: 0.1 }] },
-  diamonds: { name: 'Diamonds', holder: 1,
-              path: ['LT', { v: [0.5, 1.3], z: 0.9 }, 'RT', 'RI', { v: [0.5, -0.25], z: 0.1 }, 'LI'] },
-  catseye:  { name: "Cat's Eye", holder: 2,
-              path: ['LT', 'RT', { v: [0.5, 0.78], z: 0.9 }, 'LT', 'LI', 'RI', { v: [0.5, 0.22], z: 0.1 }, 'LI'] },
-  fish:     { name: 'Fish in a Dish', holder: 1,
-              path: ['LT', 'RT', { v: [0.66, 0.56], z: 0.8 }, { v: [0.52, 0.74], z: 0.9 }, { v: [0.36, 0.44], z: 0.8 }, 'LI', 'RI',
-                     { v: [0.66, 0.44], z: 0.2 }, { v: [0.52, 0.26], z: 0.1 }, { v: [0.36, 0.56], z: 0.2 }] }
-};
-FORMS.ladder = { name: "Jacob's Ladder", holder: 1,
-  path: ['LT', 'RT', { v: [0.8, 0.75], z: 0.8 }, { v: [0.6, 0.25], z: 0.8 }, { v: [0.4, 0.75], z: 0.8 }, { v: [0.2, 0.25], z: 0.8 }, 'LI',
-         'RI', { v: [0.8, 0.25], z: 0.2 }, { v: [0.6, 0.75], z: 0.2 }, { v: [0.4, 0.25], z: 0.2 }, { v: [0.2, 0.75], z: 0.2 }] };
-const PRESETS = ['openA', 'soldier', 'candles', 'manger', 'diamonds', 'catseye', 'fish', 'ladder'];
+const FIGS = [
+  { name: 'Opening A', sub: 'Where almost every figure begins',
+    path: ['L4', 'R4', { a: 'L8', z: 0.95 }, 'R20', 'L20', { a: 'R8', z: 0.05 }] },
+  { name: "Jacob's Ladder", sub: 'Osage Diamonds — the classic show-off',
+    path: ['L4', 'R4', { g: [0.8, 0.85], z: 0.8 }, { g: [0.6, 0.15], z: 0.8 }, { g: [0.4, 0.85], z: 0.8 }, { g: [0.2, 0.15], z: 0.8 }, 'L8',
+           'R8', { g: [0.8, 0.15], z: 0.2 }, { g: [0.6, 0.85], z: 0.2 }, { g: [0.4, 0.15], z: 0.2 }, { g: [0.2, 0.85], z: 0.2 }] },
+  { name: "Cat's Whiskers", sub: 'Ten strings radiating through the middle',
+    path: ['L4', 'R20', 'R16', 'L8', 'L12', 'R12', 'R8', 'L16', 'L20', 'R4'] },
+  { name: 'Eiffel Tower', sub: "Jacob's Ladder, stretched to the sky", frame: ['L0', 'R0', 'L8', 'R8'],
+    path: ['L0', { g: [0.4, 0.28], z: 0.3 }, { g: [0.47, 0.78], z: 0.3 }, { g: [0.5, 1.45], z: 0.5 }, { g: [0.53, 0.78], z: 0.3 }, { g: [0.6, 0.28], z: 0.3 },
+           'R0', { a: 'R4', z: 0.8 }, { a: 'L4', z: 0.8 }, { a: 'L8', z: 0.8 }, { a: 'R8', z: 0.8 }, 'R0'] },
+  { name: 'Crown', sub: 'Five spikes of light above your fingers',
+    path: ['L4', 'R4', 'R20', { g: [0.82, 1.7] }, { g: [0.66, 1.05] }, { g: [0.5, 1.95] }, { g: [0.34, 1.05] }, { g: [0.18, 1.7] }, 'L20'] },
+  { name: 'Heart', sub: 'Hold it between your thumbs',
+    path: [{ g: [0.5, -1.05] }, { g: [0.24, -0.45] }, 'L4', { g: [-0.06, 0.6] }, { g: [0.0, 1.15] }, { g: [0.2, 1.42] }, { g: [0.41, 1.3] }, { g: [0.5, 1.02] },
+           { g: [0.59, 1.3] }, { g: [0.8, 1.42] }, { g: [1.0, 1.15] }, { g: [1.06, 0.6] }, 'R4', { g: [0.76, -0.45] }] },
+  { name: 'Spider Web', sub: 'Every fingertip spun through one centre',
+    path: ['L20', { g: [0.5, 0.62], z: 0.9 }, 'R20', 'R16', { g: [0.49, 0.6], z: 0.1 }, 'L16', 'L12', { g: [0.51, 0.64], z: 0.9 }, 'R12', 'R8',
+           { g: [0.5, 0.58], z: 0.1 }, 'L8', 'L4', { g: [0.5, 0.66], z: 0.9 }, 'R4'] },
+  { name: "Witch's Broom", sub: "Also called Turkey's Foot",
+    path: ['L4', { g: [0.42, 0.45], z: 0.9 }, 'R20', { g: [0.44, 0.5], z: 0.1 }, 'R16', { g: [0.43, 0.55], z: 0.9 }, 'R12',
+           { g: [0.45, 0.5], z: 0.1 }, 'R8', { g: [0.42, 0.55], z: 0.9 }, 'L8'] },
+  { name: 'Star', sub: 'One loop, five points',
+    path: [{ g: [0.5, 1.8] }, { a: 'L4', z: 0.9 }, { a: 'R8', z: 0.1 }, { a: 'L8', z: 0.9 }, { a: 'R4', z: 0.1 }] },
+  { name: 'Lightning', sub: 'A bolt between your hands', electric: true,
+    path: ['L8', { g: [0.28, 0.5] }, { g: [0.44, 0.95] }, { g: [0.58, 0.3] }, { g: [0.73, 0.78] }, 'R4', 'R8', { g: [0.74, 0.9] },
+           { g: [0.57, 0.42] }, { g: [0.45, 1.08] }, { g: [0.27, 0.62] }, 'L4'] },
+  { name: 'Inuit Net', sub: 'A woven lattice across all ten fingers',
+    path: ['L4', 'R8', 'L12', 'R16', 'L20', 'R20', 'L16', 'R12', 'L8', 'R4'] },
+  { name: "Cat's Eye", sub: 'A diamond eye between two triangles',
+    path: ['L4', 'R4', { g: [0.5, 0.8], z: 0.9 }, 'L4', 'L8', 'R8', { g: [0.5, 0.2], z: 0.1 }, 'L8'] },
+  { name: 'Infinity', sub: 'Two loops crossing forever',
+    path: ['L8', { g: [0.5, 0.5], z: 0.9 }, 'R4', 'R8', { g: [0.5, 0.5], z: 0.1 }, 'L4'] }
+];
 
-/* Guided sequence. picks: seg = segment index of the CURRENT formation's
-   path (waypoint k → k+1); to = finger code on the NEXT formation's holder. */
-const STEPS = [
-  { form: 'pos1', next: 'openA', title: 'Setup — Position 1',
-    text: 'Player 1 holds the loop on both thumbs and both little fingers: a near string runs thumb-to-thumb, a far string pinky-to-pinky, and a palm string crosses each hand. To make Opening A, the right index picks up the left palm string, then the left index picks up the right palm string.',
-    picks: [{ seg: 3, to: 'RI' }, { seg: 1, to: 'LI' }] },
-  { form: 'openA', next: 'soldier', title: 'Opening Position (Position A)',
-    text: 'The classic opening: straight near and far strings with the two index loops interlocking in a long diamond. Player 2 pinches each crossing between thumb and index, pulls outward, swoops around the outside of the straight strings and comes up through the centre, spreading thumbs and index fingers.',
-    picks: [{ seg: 1, to: 'LT' }, { seg: 5, to: 'LI' }, { seg: 4, to: 'RT' }, { seg: 2, to: 'RI' }] },
-  { form: 'soldier', next: 'candles', title: "Soldier's Bed",
-    text: "Player 2 holds the Soldier's Bed: two long parallel strings with an X at each end. Player 1 pinches the X's, pulls them out to the sides, turns them down around the long strings and pushes thumbs and index fingers up through the middle.",
-    picks: [{ seg: 1, to: 'LI' }, { seg: 7, to: 'LT' }, { seg: 3, to: 'RI' }, { seg: 5, to: 'RT' }] },
-  { form: 'candles', next: 'manger', title: 'Candles',
-    text: 'Player 1 holds Candles: two straight inner strings (the candles) inside the near/far frame. Player 2 hooks the inner strings with the little fingers and pulls them apart, then dives thumbs and index fingers around the crossings and up through the centre.',
-    picks: [{ seg: 2, to: 'RP' }, { seg: 7, to: 'LP' }, { seg: 1, to: 'RT' }, { seg: 8, to: 'LT' }] },
-  { form: 'manger', next: 'diamonds', title: 'Manger',
-    text: 'Player 2 holds the Manger — the Cradle turned upside down, framed by the little-finger string. Player 1 pinches the two crossing strings, pulls them out over the side strings and pushes thumbs and index fingers up through the centre.',
-    picks: [{ seg: 1, to: 'RT' }, { seg: 5, to: 'LT' }, { seg: 0, to: 'LI' }, { seg: 3, to: 'RI' }] },
-  { form: 'diamonds', next: 'catseye', title: 'Diamonds',
-    text: 'Player 1 holds Diamonds: a central diamond flanked by two triangles. Player 2 pinches where the strings cross, pulls outward, goes down around the outer strings and comes up through the middle diamond.',
-    picks: [{ seg: 0, to: 'LT' }, { seg: 4, to: 'LI' }, { seg: 1, to: 'RT' }, { seg: 3, to: 'RI' }] },
-  { form: 'catseye', next: 'fish', title: "Cat's Eye",
-    text: "Player 2 holds the Cat's Eye: a diamond 'eye' between two triangles, inside the near and far strings. Player 1 enters the side triangles from above with thumbs and index fingers, turns down and scoops up through the centre.",
-    picks: [{ seg: 1, to: 'RT' }, { seg: 2, to: 'LT' }, { seg: 5, to: 'RI' }, { seg: 6, to: 'LI' }] },
-  { form: 'fish', next: null, title: 'Fish in a Dish',
-    text: 'The finale: a crossed lens — the fish — lying in the dish made by the near and far strings. You completed the classic sequence! Restart, or switch to Free Play and invent your own figures.',
-    picks: [] }
+/* Styles: c = colour stops (hue, sat, light) that drift over time */
+const STYLES = [
+  { id: 'neon', name: 'Neon', icon: '💡', c: [[180, 100, 62], [300, 100, 65], [330, 100, 66]] },
+  { id: 'electric', name: 'Electric', icon: '⚡', c: [[195, 100, 75], [220, 100, 80], [260, 100, 82]] },
+  { id: 'silk', name: 'Silk', icon: '🪡', c: [[330, 80, 82], [40, 85, 80], [200, 80, 82]] },
+  { id: 'fire', name: 'Fire', icon: '🔥', c: [[8, 100, 55], [28, 100, 58], [48, 100, 62]] },
+  { id: 'galaxy', name: 'Galaxy', icon: '🌌', c: [[255, 90, 66], [285, 90, 64], [210, 100, 70]] },
+  { id: 'chroma', name: 'Chroma', icon: '🌈', c: null }
 ];
 
 /* =====================================================================
    STATE
    ===================================================================== */
-const px = new Float32Array(N), py = new Float32Array(N);
-const ox = new Float32Array(N), oy = new Float32Array(N);
-const pz = new Float32Array(N);              // depth (stacking order)
-const invm = new Float32Array(N);
-const pinMask = new Uint8Array(N);
-const cum = new Float32Array(N + 1);
-const wsAtt = new Int16Array(N);             // wrap segment → attachment index
-const wsHalf = new Uint8Array(N);
-let restBase = 4;
-let atts = [];      // {type:'f', F, i, dir, ...wrap geometry} | {type:'v', i, p, u, t}
-let pinches = [];   // {i, x, y, tx, ty}
-let crossings = [];
-let segRanges = [];
-let currentForm = 'pos1';
-let morph = null;
-let layout = 'portrait', worldW = REG_W, worldH = REG_H * 2;
-let mode = 'guided';
-let grabMode = 'auto', lockMode = false;
-let frameNo = 0;
-const view = { s: 1, ox: 0, oy: 0, w: 0, h: 0, dpr: 1 };
-const params = { tension: 0.55, elasticity: 0.3, gravity: 0.03, damping: 0.35,
-                 selfCollide: true, slide: true, holdX: true, labels: true, material: 'neon' };
-const guided = { step: 0, done: [], timer: null };
-const undoStack = [];
-const pointers = new Map();
-let hover = null;
-let lastTap = { F: -1, t: 0 };
-let stats = { fps: 60, stretch: 0 };
+const AN = 160;                         // string particles
+const S = {
+  W: 0, H: 0, dpr: 1, vw: 1280, vh: 720, demo: false, running: false,
+  fig: 0, style: 0, hueShift: 0, charge: 0, flash: 0,
+  fx: { trails: true, kaleido: false, echo: false, aura: true, dust: true, void: false, theremin: false, auto: false },
+  sound: true,
+  px: new Float32Array(AN), py: new Float32Array(AN), ox: new Float32Array(AN), oy: new Float32Array(AN), pz: new Float32Array(AN),
+  seg: new Int16Array(AN), frac: new Float32Array(AN), pinIdx: [], wps: [], rest: 4,
+  morph: 1, mfx: new Float32Array(AN), mfy: new Float32Array(AN), started: false,
+  echoes: [], sparks: [], waves: [], autoT: 0, figT: 0, alpha: 1
+};
+const hands = { L: mkHand(), R: mkHand() };
+function mkHand() { return { pts: null, seen: -1e9, real: false, vel: 0, hold: {}, pinch: false, lastPluck: 0, prev: null }; }
 
-/* Fingers: 20 anchors (2 players × 2 hands × 5 fingers) */
-const fingers = [];
-for (const p of [1, 2]) for (const side of ['L', 'R']) for (let f = 0; f < 5; f++) {
-  fingers.push({ idx: fingers.length, p, side, f,
-                 hand: p === 1 ? side : (side === 'L' ? 'R' : 'L'),
-                 x: 0, y: 0, hx: 0, hy: 0, tx: 0, ty: 0, locked: false, drag: false });
-}
-const fingerIdx = (p, side, f) => (p - 1) * 10 + (side === 'L' ? 0 : 5) + f;
-const fingerByCode = (p, code) => fingers[fingerIdx(p, code[0], FCODE[code[1]])];
-const fingerLabel = F => `P${F.p} ${F.hand === 'L' ? 'Left' : 'Right'} ${FNAMES[F.f]}`;
+const cvs = $('c'), ctx = cvs.getContext('2d');
+const mk = () => { const c = document.createElement('canvas'); return [c, c.getContext('2d')]; };
+const [sl, slx] = mk();          // string layer
+const [tr, trx] = mk();          // trails layer
+const video = $('v');
 
-/* =====================================================================
-   GEOMETRY / LAYOUT
-   ===================================================================== */
-function regionOriginFor(lay, p) {
-  return lay === 'landscape' ? { x: p === 1 ? 0 : REG_W, y: 0 } : { x: 0, y: p === 1 ? REG_H : 0 };
-}
-const regionOrigin = p => regionOriginFor(layout, p);
-const wToY = (p, w) => p === 1 ? 740 - w * 660 : 60 + w * 660;
-function uwWorld(p, u, t) {
-  const w = FROW[0] + t * (FROW[1] - FROW[0]);
-  const o = regionOrigin(p);
-  return { x: o.x + 70 + u * 860, y: o.y + wToY(p, w) };
-}
-function computeHomes() {
-  for (const F of fingers) {
-    const u = F.side === 'L' ? FU[F.f] : 1 - FU[F.f];
-    const o = regionOrigin(F.p);
-    F.hx = o.x + 70 + u * 860;
-    F.hy = o.y + wToY(F.p, FROW[F.f]);
-  }
-}
-function handDisp(p, side) {
-  let x = 0, y = 0;
-  for (let f = 0; f < 5; f++) { const F = fingers[fingerIdx(p, side, f)]; x += F.x - F.hx; y += F.y - F.hy; }
-  return { x: x / 5, y: y / 5 };
-}
-function viaTarget(a) {
-  const b = uwWorld(a.p, a.u, a.t);
-  const dL = handDisp(a.p, 'L'), dR = handDisp(a.p, 'R');
-  return { x: b.x + dL.x * (1 - a.u) + dR.x * a.u, y: b.y + dL.y * (1 - a.u) + dR.y * a.u };
-}
-const cyc = i => ((i % N) + N) % N;
-const clampN = (v, a, b) => v < a ? a : v > b ? b : v;
-const cycDist = (a, b) => { const d = Math.abs(a - b) % N; return Math.min(d, N - d); };
-const inRange = (i, r) => r && cyc(i - r.i0) <= r.count;
-
-function remapLayout(oldLay, newLay) {
-  const shift = (x, y, inP2) => {
-    const o = regionOriginFor(oldLay, inP2 ? 2 : 1), n = regionOriginFor(newLay, inP2 ? 2 : 1);
-    return [x - o.x + n.x, y - o.y + n.y];
-  };
-  const isP2 = (x, y) => oldLay === 'landscape' ? x >= REG_W : y < REG_H;
-  for (let i = 0; i < N; i++) {
-    const p2 = isP2(px[i], py[i]);
-    const a = shift(px[i], py[i], p2), b = shift(ox[i], oy[i], p2);
-    px[i] = a[0]; py[i] = a[1]; ox[i] = b[0]; oy[i] = b[1];
-  }
-  for (const F of fingers) { const a = shift(F.x, F.y, F.p === 2); F.x = a[0]; F.y = a[1]; F.tx = F.x; F.ty = F.y; }
-  for (const P of pinches) { const a = shift(P.x, P.y, isP2(P.x, P.y)); P.x = P.tx = a[0]; P.y = P.ty = a[1]; }
-}
-function setLayout(nl, remap) {
-  if (morph) finishMorph();
-  const old = layout;
-  layout = nl;
-  worldW = nl === 'landscape' ? REG_W * 2 : REG_W;
-  worldH = nl === 'landscape' ? REG_H : REG_H * 2;
-  computeHomes();
-  if (remap && old !== nl) remapLayout(old, nl);
-}
-
-/* =====================================================================
-   CANVAS / VIEW
-   ===================================================================== */
-const canvas = document.getElementById('cv');
-const ctx = canvas.getContext('2d');
-const stage = document.getElementById('stage');
-let layoutReady = false;
 function resize() {
-  const r = stage.getBoundingClientRect();
-  view.w = Math.max(1, r.width); view.h = Math.max(1, r.height);
-  view.dpr = Math.min(2, window.devicePixelRatio || 1);
-  canvas.width = Math.round(view.w * view.dpr);
-  canvas.height = Math.round(view.h * view.dpr);
-  const sL = Math.min(view.w / (2 * REG_W), view.h / REG_H);
-  const sP = Math.min(view.w / REG_W, view.h / (2 * REG_H));
-  const nl = sL >= sP ? 'landscape' : 'portrait';
-  if (!layoutReady) { setLayout(nl, false); layoutReady = true; }
-  else if (nl !== layout) setLayout(nl, true);
-  view.s = (layout === 'landscape' ? sL : sP) * 0.98;
-  view.ox = (view.w - worldW * view.s) / 2;
-  view.oy = (view.h - worldH * view.s) / 2;
+  S.dpr = Math.min(1.6, window.devicePixelRatio || 1);
+  S.W = window.innerWidth; S.H = window.innerHeight;
+  for (const c of [cvs, sl, tr]) { c.width = Math.round(S.W * S.dpr); c.height = Math.round(S.H * S.dpr); }
 }
-function toWorld(e) {
-  const r = canvas.getBoundingClientRect();
-  return { x: (e.clientX - r.left - view.ox) / view.s, y: (e.clientY - r.top - view.oy) / view.s };
+window.addEventListener('resize', resize);
+resize();
+
+/* normalized (already mirrored) landmark → screen px, picture cover-fitted */
+function n2c(p) {
+  const sc = S.demo ? Math.min(S.W / S.vw, S.H / S.vh) * 1.15 : Math.max(S.W / S.vw, S.H / S.vh);
+  const dw = S.vw * sc, dh = S.vh * sc;
+  return { x: (S.W - dw) / 2 + p.x * dw, y: (S.H - dh) / 2 + p.y * dh };
 }
 
 /* =====================================================================
-   PHYSICS
-   ===================================================================== */
-const curRest = () => restBase * (1.08 - params.tension * 0.16);
-const curMaxStretch = () => 1.02 + params.elasticity * 0.3;
-
-function layerFingers() {
-  const cnt = new Uint8Array(fingers.length);
-  for (const a of atts) if (a.type === 'f') { a.layer = cnt[a.F]++; }
-}
-
-function wrapGeom(a, dir, out) {
-  const F = fingers[a.F];
-  const R = FR + (a.layer || 0) * 3.6;
-  const ia = cyc(a.i - 5), ib = cyc(a.i + 5);
-  const ax = px[ia] - F.x, ay = py[ia] - F.y, bx = px[ib] - F.x, by = py[ib] - F.y;
-  const dA = Math.hypot(ax, ay), dB = Math.hypot(bx, by);
-  const phA = Math.atan2(ay, ax), phB = Math.atan2(by, bx);
-  const alA = dA > R ? Math.acos(R / dA) : 0, alB = dB > R ? Math.acos(R / dB) : 0;
-  const tIn = phA + dir * alA, tOut = phB - dir * alB;
-  let len = ((tOut - tIn) * dir) % TAU; if (len < 0) len += TAU;
-  if (out.len !== undefined && out.dir === dir && Math.abs(len - out.len) > Math.PI) len = out.len < Math.PI ? 0.15 : TAU - 0.2;
-  len = Math.min(TAU - 0.2, Math.max(0.15, len));
-  out.tIn = tIn; out.len = len; out.R = R; out.cx = F.x; out.cy = F.y;
-  return out;
-}
-function chooseDir(a) {
-  const F = fingers[a.F];
-  const outward = F.side === 'L' ? Math.PI : 0;
-  let best = 1, bestScore = Infinity;
-  for (const dir of [1, -1]) {
-    const g = wrapGeom(a, dir, {});
-    const mid = g.tIn + dir * g.len / 2;
-    let d = Math.abs(((mid - outward) % TAU + TAU + Math.PI) % TAU - Math.PI);
-    const score = d + 0.25 * g.len;
-    if (score < bestScore) { bestScore = score; best = dir; }
-  }
-  return best;
-}
-function updateWraps() {
-  layerFingers();
-  for (const a of atts) {
-    if (a.type !== 'f') continue;
-    wrapGeom(a, a.dir, a); a.dirSet = a.dir;
-    const t1 = a.tIn + a.dir * a.len / 2, t2 = a.tIn + a.dir * a.len;
-    a.x0 = a.cx + a.R * Math.cos(a.tIn); a.y0 = a.cy + a.R * Math.sin(a.tIn);
-    a.x1 = a.cx + a.R * Math.cos(t1);    a.y1 = a.cy + a.R * Math.sin(t1);
-    a.x2 = a.cx + a.R * Math.cos(t2);    a.y2 = a.cy + a.R * Math.sin(t2);
-  }
-}
-function buildPinMask() {
-  pinMask.fill(0);
-  for (const a of atts) if (a.type === 'f') { pinMask[cyc(a.i - 1)] = 1; pinMask[a.i] = 1; pinMask[cyc(a.i + 1)] = 1; }
-  for (const P of pinches) pinMask[P.i] = 1;
-  for (let i = 0; i < N; i++) invm[i] = pinMask[i] ? 0 : 1;
-}
-function applyPins() {
-  for (const a of atts) {
-    if (a.type !== 'f') continue;
-    const i0 = cyc(a.i - 1), i2 = cyc(a.i + 1);
-    px[i0] = a.x0; py[i0] = a.y0; px[a.i] = a.x1; py[a.i] = a.y1; px[i2] = a.x2; py[i2] = a.y2;
-  }
-  for (const P of pinches) { px[P.i] = P.x; py[P.i] = P.y; }
-}
-function sortedPins(includeVias) {
-  const pins = [];
-  for (const a of atts) if (a.type === 'f' || includeVias) pins.push({ i: a.i, a });
-  for (const P of pinches) pins.push({ i: P.i, P });
-  pins.sort((m, n) => m.i - n.i);
-  return pins;
-}
-
-/* Rope-length limit: two hard pins can never be further apart than the
-   string between them allows. Movable pins (dragged / idle fingers,
-   pinches) are pushed back so the string never over-stretches. */
-function ropeLimit(maxPerSeg) {
-  const pins = sortedPins(false);
-  if (pins.length < 2) return;
-  const pos = q => q.P ? q.P : fingers[q.a.F];
-  const mob = q => {
-    if (q.P) return 1;
-    const F = fingers[q.a.F];
-    return F.locked ? 0 : (F.drag || F.cam ? 1 : 0.55);
-  };
-  const n = pins.length;
-  for (let it = 0; it < 14; it++) {
-    for (let jj = 0; jj < n; jj++) {
-      const j = (it & 1) ? n - 1 - jj : jj;
-      const A = pins[j], B = pins[(j + 1) % n];
-      if (A === B) continue;
-      if (A.a && B.a && A.a.F === B.a.F) continue;
-      const gap = cyc(B.i - A.i) || N;
-      const maxLen = gap * maxPerSeg + (A.a ? FR * 1.6 : 0) + (B.a ? FR * 1.6 : 0);
-      const pa = pos(A), pb = pos(B);
-      const dx = pb.x - pa.x, dy = pb.y - pa.y, d = Math.hypot(dx, dy);
-      if (d <= maxLen || d < 1e-6) continue;
-      const mA = mob(A), mB = mob(B), m = mA + mB;
-      if (m === 0) continue;
-      const ex = d - maxLen, nx = dx / d, ny = dy / d;
-      pa.x += nx * ex * mA / m; pa.y += ny * ex * mA / m;
-      pb.x -= nx * ex * mB / m; pb.y -= ny * ex * mB / m;
-    }
-  }
-}
-
-/* Self-collision via a uniform spatial hash. Strands on the same depth
-   layer repel; strands on different layers pass over/under each other. */
-const CELL = 12;
-let gridW = 0, gridH = 0, gridHead = new Int32Array(1);
-const gridNext = new Int32Array(N);
-function selfCollide() {
-  const gw = Math.ceil((worldW + 400) / CELL), gh = Math.ceil((worldH + 400) / CELL);
-  if (gw !== gridW || gh !== gridH) { gridW = gw; gridH = gh; gridHead = new Int32Array(gw * gh); }
-  gridHead.fill(-1);
-  const cx = new Int32Array(N), cy = new Int32Array(N);
-  for (let i = 0; i < N; i++) {
-    let gx = Math.floor((px[i] + 200) / CELL), gy = Math.floor((py[i] + 200) / CELL);
-    gx = gx < 0 ? 0 : gx >= gw ? gw - 1 : gx; gy = gy < 0 ? 0 : gy >= gh ? gh - 1 : gy;
-    cx[i] = gx; cy[i] = gy;
-    const c = gy * gw + gx; gridNext[i] = gridHead[c]; gridHead[c] = i;
-  }
-  const minD = SW * 1.15, minD2 = minD * minD;
-  for (let i = 0; i < N; i++) {
-    for (let yy = cy[i] - 1; yy <= cy[i] + 1; yy++) {
-      if (yy < 0 || yy >= gh) continue;
-      for (let xx = cx[i] - 1; xx <= cx[i] + 1; xx++) {
-        if (xx < 0 || xx >= gw) continue;
-        for (let j = gridHead[yy * gw + xx]; j !== -1; j = gridNext[j]) {
-          if (j <= i || cycDist(i, j) < 8) continue;
-          if (Math.abs(pz[i] - pz[j]) > 0.2) continue;
-          const w1 = invm[i], w2 = invm[j], w = w1 + w2;
-          if (w === 0) continue;
-          const dx = px[j] - px[i], dy = py[j] - py[i], d2 = dx * dx + dy * dy;
-          if (d2 >= minD2 || d2 < 1e-8) continue;
-          const d = Math.sqrt(d2), c = (minD - d) / d * 0.5 / w;
-          px[i] -= dx * c * w1; py[i] -= dy * c * w1;
-          px[j] += dx * c * w2; py[j] += dy * c * w2;
-        }
-      }
-    }
-  }
-}
-
-function physicsStep(h) {
-  const g = params.gravity * 2400;
-  const damp = 0.999 - params.damping * 0.08;
-  const k = 1 - params.elasticity * 0.8;
-  const maxS = curMaxStretch();
-  const rest = curRest();
-
-  // Finger anchors: dragged → pointer, unlocked → spring home, locked → stay
-  for (const F of fingers) {
-    if (F.drag || F.cam) { F.x = F.tx; F.y = F.ty; }
-    else if (!F.locked) { F.x += (F.hx - F.x) * 0.07; F.y += (F.hy - F.y) * 0.07; }
-  }
-  for (const P of pinches) { P.x = P.tx; P.y = P.ty; }
-  ropeLimit(rest * maxS * 0.97);
-  buildPinMask();
-  updateWraps();
-
-  // Verlet integration
-  const maxV = 26;
-  for (let i = 0; i < N; i++) {
-    if (pinMask[i]) { ox[i] = px[i]; oy[i] = py[i]; continue; }
-    let vx = (px[i] - ox[i]) * damp, vy = (py[i] - oy[i]) * damp;
-    const v = Math.hypot(vx, vy);
-    if (v > maxV) { vx *= maxV / v; vy *= maxV / v; }
-    ox[i] = px[i]; oy[i] = py[i];
-    px[i] += vx; py[i] += vy + g * h * h;
-  }
-  applyPins();
-
-  const vias = params.holdX ? atts.filter(a => a.type === 'v').map(a => ({ a, t: viaTarget(a) })) : [];
-  const iters = 12;
-  for (let it = 0; it < iters; it++) {
-    const fwd = (it & 1) === 0;
-    // Distance constraints (stretch resisted strongly, compression weakly — it's a string)
-    for (let s = 0; s < N; s++) {
-      const i = fwd ? s : N - 1 - s, j = i === N - 1 ? 0 : i + 1;
-      const w1 = invm[i], w2 = invm[j], w = w1 + w2;
-      if (w === 0) continue;
-      const dx = px[j] - px[i], dy = py[j] - py[i];
-      const d = Math.sqrt(dx * dx + dy * dy);
-      if (d < 1e-6) continue;
-      let diff = (d - rest) / d;
-      diff *= diff > 0 ? k : 0.12;
-      const cx = dx * diff / w, cy = dy * diff / w;
-      px[i] += cx * w1; py[i] += cy * w1; px[j] -= cx * w2; py[j] -= cy * w2;
-    }
-    // Light bending stiffness: prevent hairpin kinks (yarn has body)
-    if ((it & 3) === 0) {
-      const minB = rest * 1.5;
-      for (let i = 0; i < N; i++) {
-        const j = cyc(i + 2);
-        const w1 = invm[i], w2 = invm[j], w = w1 + w2;
-        if (w === 0) continue;
-        const dx = px[j] - px[i], dy = py[j] - py[i], d = Math.hypot(dx, dy);
-        if (d >= minB || d < 1e-6) continue;
-        const c = (d - minB) / d * 0.08 / w;
-        px[i] += dx * c * w1; py[i] += dy * c * w1; px[j] -= dx * c * w2; py[j] -= dy * c * w2;
-      }
-    }
-    // Crossing friction nodes (soft)
-    for (const v of vias) {
-      const i = v.a.i; if (pinMask[i]) continue;
-      const st = 0.25 * (v.a.str ?? 1);
-      px[i] += (v.t.x - px[i]) * st; py[i] += (v.t.y - py[i]) * st;
-    }
-    applyPins();
-  }
-
-  // Hard maximum-length clamp: no segment may exceed rest × maxStretch
-  const maxL = rest * maxS;
-  let worst = 0;
-  for (let pass = 0; pass < 4; pass++) {
-    const fwd = (pass & 1) === 0;
-    for (let s = 0; s < N; s++) {
-      const i = fwd ? s : N - 1 - s, j = i === N - 1 ? 0 : i + 1;
-      const w1 = invm[i], w2 = invm[j], w = w1 + w2;
-      const dx = px[j] - px[i], dy = py[j] - py[i], d = Math.sqrt(dx * dx + dy * dy);
-      if (pass === 3 && d / rest > worst && w > 0) worst = d / rest;
-      if (w === 0 || d <= maxL) continue;
-      const diff = (d - maxL) / d / w;
-      px[i] += dx * diff * w1; py[i] += dy * diff * w1; px[j] -= dx * diff * w2; py[j] -= dy * diff * w2;
-    }
-  }
-  stats.stretch = worst;
-
-  // Crossing friction slips when the string around it is pulled too tight,
-  // then slowly re-grips once tension drops.
-  const manip = pinches.length > 0 || fingers.some(F => F.drag || F.cam);
-  for (const a of atts) {
-    if (a.type !== 'v') continue;
-    if (!manip) { a.str = Math.min(1, (a.str ?? 1) + 0.01); continue; }
-    let mx = 0;
-    for (let s = -4; s < 4; s++) {
-      const i = cyc(a.i + s), j = cyc(i + 1);
-      const r = Math.hypot(px[j] - px[i], py[j] - py[i]) / rest;
-      if (r > mx) mx = r;
-    }
-    const str = a.str ?? 1;
-    a.str = mx > maxS * 0.97 ? Math.max(0, str - 0.2) : Math.min(1, str + 0.004);
-  }
-
-  if (params.selfCollide) selfCollide();
-
-  // Keep the string inside the world
-  const m = 30;
-  for (let i = 0; i < N; i++) {
-    if (px[i] < -m) px[i] = -m; else if (px[i] > worldW + m) px[i] = worldW + m;
-    if (py[i] < -m) py[i] = -m; else if (py[i] > worldH + m) py[i] = worldH + m;
-  }
-  applyPins();
-}
-
-/* Loops slide around fingertips like a pulley: tension equalises
-   between the two sides of each finger loop. */
-function slideLoops() {
-  const pins = sortedPins(true);
-  if (pins.length < 2) return;
-  const rest = curRest();
-  const segLen = (a, b) => { let L = 0; for (let s = a; s !== b; s = cyc(s + 1)) { const t = cyc(s + 1); L += Math.hypot(px[t] - px[s], py[t] - py[s]); } return L; };
-  for (let j = 0; j < pins.length; j++) {
-    const q = pins[j];
-    if (!q.a) continue;
-    const thr = q.a.type === 'f' ? 0.035 : 0.06;
-    const prev = pins[(j - 1 + pins.length) % pins.length], next = pins[(j + 1) % pins.length];
-    const gl = cyc(q.i - prev.i) || N, gr = cyc(next.i - q.i) || N;
-    if (prev === q) continue;
-    const rL = segLen(prev.i, q.i) / (gl * rest), rR = segLen(q.i, next.i) / (gr * rest);
-    if (rL - rR > thr && gr > 7) q.a.i = cyc(q.a.i + 1);
-    else if (rR - rL > thr && gl > 7) q.a.i = cyc(q.a.i - 1);
-  }
-}
-
-/* =====================================================================
-   FORMATION MORPHING
-   ===================================================================== */
-function parseWp(e) {
-  if (typeof e === 'string') return { f: e, z: 0.5 };
-  if (e.f) return { f: e.f, z: e.z ?? 0.5 };
-  return { v: e.v, z: e.z ?? 0.5 };
-}
-function buildTargets(key) {
-  const fm = FORMS[key], H = fm.holder;
-  const wps = fm.path.map(parseWp);
-  for (const wp of wps) {
-    if (wp.f) {
-      const F = fingerByCode(H, wp.f); wp.F = F.idx;
-      const out = F.side === 'L' ? -1 : 1;
-      wp.x = F.hx + out * FR; wp.y = F.hy;
-    } else { const p = uwWorld(H, wp.v[0], wp.v[1]); wp.x = p.x; wp.y = p.y; }
-  }
-  const m = wps.length, lens = [];
-  let L = 0;
-  for (let k = 0; k < m; k++) { const a = wps[k], b = wps[(k + 1) % m]; const d = Math.max(1, Math.hypot(b.x - a.x, b.y - a.y)); lens.push(d); L += d; }
-  const counts = lens.map(d => Math.max(7, Math.round(N * d / L)));
-  let sum = counts.reduce((s, c) => s + c, 0);
-  while (sum !== N) {
-    let bi = 0;
-    for (let k = 1; k < m; k++) if (counts[k] > counts[bi]) bi = k;
-    counts[bi] += sum < N ? 1 : -1; sum += sum < N ? 1 : -1;
-  }
-  const Tx = new Float32Array(N), Ty = new Float32Array(N), Tz = new Float32Array(N), wIdx = [];
-  let idx = 0;
-  for (let k = 0; k < m; k++) {
-    const a = wps[k], b = wps[(k + 1) % m];
-    wIdx.push(idx);
-    for (let s = 0; s < counts[k]; s++, idx++) {
-      const t = s / counts[k];
-      Tx[idx] = a.x + (b.x - a.x) * t; Ty[idx] = a.y + (b.y - a.y) * t;
-      Tz[idx] = a.z + (b.z - a.z) * t;
-    }
-  }
-  return { key, H, wps, Tx, Ty, Tz, wIdx, L };
-}
-const easeInOut = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-
-function morphTo(key, opts = {}) {
-  if (morph) finishMorph();
-  if (!opts.noUndo) pushUndo();
-  clearInteractions();
-  clearTimeout(guided.timer);
-  const T = buildTargets(key);
-  // Best cyclic alignment (offset + direction) so particles travel the shortest way
-  let best = Infinity, bo = 0, bd = 1;
-  for (const d of [1, -1]) for (let o = 0; o < N; o += 2) {
-    let s = 0;
-    for (let i = 0; i < N; i += 4) { const k = cyc(o + d * i); const dx = px[i] - T.Tx[k], dy = py[i] - T.Ty[k]; s += dx * dx + dy * dy; if (s > best) break; }
-    if (s < best) { best = s; bo = o; bd = d; }
-  }
-  const tx = new Float32Array(N), ty = new Float32Array(N), tz = new Float32Array(N);
-  for (let i = 0; i < N; i++) { const k = cyc(bo + bd * i); tx[i] = T.Tx[k]; ty[i] = T.Ty[k]; tz[i] = T.Tz[k]; }
-  const wpParticle = T.wIdx.map(w => cyc(bd * (w - bo)));
-  atts = [];
-  morph = { start: performance.now(), dur: opts.instant ? 0 : (opts.dur || 1300), key, T, d: bd, wpParticle,
-            fx: px.slice(), fy: py.slice(), fz: pz.slice(), tx, ty, tz,
-            ff: fingers.map(F => [F.x, F.y]), onDone: opts.onDone };
-  if (opts.instant) finishMorph();
-}
-function updateMorph(now) {
-  const t = morph.dur > 0 ? Math.min(1, (now - morph.start) / morph.dur) : 1;
-  const e = easeInOut(t);
-  const lift = Math.sin(Math.PI * t) * 18;
-  for (let i = 0; i < N; i++) {
-    px[i] = morph.fx[i] + (morph.tx[i] - morph.fx[i]) * e;
-    py[i] = morph.fy[i] + (morph.ty[i] - morph.fy[i]) * e - lift * Math.sin(i / N * TAU * 3 + t * 6) * 0.25;
-    pz[i] = morph.fz[i] + (morph.tz[i] - morph.fz[i]) * e;
-    ox[i] = px[i]; oy[i] = py[i];
-  }
-  fingers.forEach((F, j) => { F.x = morph.ff[j][0] + (F.hx - morph.ff[j][0]) * e; F.y = morph.ff[j][1] + (F.hy - morph.ff[j][1]) * e; });
-  if (t >= 1) finishMorph();
-}
-function finishMorph() {
-  const M = morph; if (!M) return;
-  morph = null;
-  px.set(M.tx); py.set(M.ty); pz.set(M.tz); ox.set(M.tx); oy.set(M.ty);
-  for (const F of fingers) { F.x = F.tx = F.hx; F.y = F.ty = F.hy; F.drag = false; }
-  const fm = FORMS[M.key], m = M.T.wps.length;
-  atts = M.T.wps.map((wp, w) => {
-    const i = M.wpParticle[w];
-    if (wp.f) { const a = { type: 'f', F: wp.F, i, dir: 1 }; return a; }
-    return { type: 'v', i, p: fm.holder, u: wp.v[0], t: wp.v[1] };
-  });
-  layerFingers();
-  for (const a of atts) if (a.type === 'f') a.dir = chooseDir(a);
-  restBase = M.T.L / N;
-  segRanges = M.T.wps.map((wp, w) => {
-    const a = M.wpParticle[w], b = M.wpParticle[(w + 1) % m];
-    let i0, count;
-    if (M.d === 1) { i0 = cyc(a + 3); count = cyc(b - a) - 6; } else { i0 = cyc(b + 3); count = cyc(a - b) - 6; }
-    return { i0, count: Math.max(0, count) };
-  });
-  currentForm = M.key;
-  buildPinMask(); updateWraps(); applyPins();
-  ox.set(px); oy.set(py);
-  if (mode === 'guided' && STEPS.findIndex(s => s.form === M.key) < 0) { mode = 'free'; toast(`${fm.name} isn't part of the guided sequence — switched to Free Play`); }
-  if (mode === 'guided') {
-    const si = STEPS.findIndex(s => s.form === M.key);
-    if (si >= 0) guided.step = si;
-    guided.done = (STEPS[guided.step].picks || []).map(() => false);
-  }
-  if (M.onDone) M.onDone();
-  updateUI();
-}
-
-/* =====================================================================
-   UNDO
-   ===================================================================== */
-function snapshot() {
-  return { px: px.slice(), py: py.slice(), pz: pz.slice(), layout,
-           atts: atts.map(a => ({ type: a.type, F: a.F, i: a.i, dir: a.dir, p: a.p, u: a.u, t: a.t })),
-           fingers: fingers.map(F => ({ x: F.x, y: F.y, locked: F.locked })),
-           restBase, currentForm, segRanges: segRanges.map(r => ({ ...r })),
-           step: guided.step, done: guided.done.slice(), mode };
-}
-function pushUndo() { undoStack.push(snapshot()); if (undoStack.length > 60) undoStack.shift(); updateUndoBtn(); }
-function undo() {
-  if (morph) finishMorph();
-  const s = undoStack.pop();
-  if (!s) { toast('Nothing to undo'); return; }
-  clearInteractions();
-  clearTimeout(guided.timer);
-  px.set(s.px); py.set(s.py); pz.set(s.pz); ox.set(s.px); oy.set(s.py);
-  atts = s.atts.map(a => ({ ...a }));
-  s.fingers.forEach((f, j) => { const F = fingers[j]; F.x = F.tx = f.x; F.y = F.ty = f.y; F.locked = f.locked; F.drag = false; });
-  restBase = s.restBase; currentForm = s.currentForm; segRanges = s.segRanges;
-  guided.step = s.step; guided.done = s.done;
-  if (s.layout !== layout) remapLayout(s.layout, layout);
-  buildPinMask(); updateWraps(); applyPins(); ox.set(px); oy.set(py);
-  toast('Undone');
-  updateUI();
-}
-
-/* =====================================================================
-   INTERACTION HELPERS
-   ===================================================================== */
-function clearInteractions() {
-  pinches = [];
-  for (const F of fingers) F.drag = false;
-  for (const rec of pointers.values()) clearTimeout(rec.lp);
-  pointers.clear();
-}
-function nearestFinger(x, y, maxD) {
-  let best = null, bd = maxD;
-  for (const F of fingers) { const d = Math.hypot(F.x - x, F.y - y); if (d < bd) { bd = d; best = F; } }
-  return best ? { F: best, d: bd } : null;
-}
-function nearestParticle(x, y, maxD) {
-  let best = -1, bd = maxD * maxD;
-  for (let i = 0; i < N; i++) { const dx = px[i] - x, dy = py[i] - y, d = dx * dx + dy * dy; if (d < bd) { bd = d; best = i; } }
-  return best;
-}
-function liftStrand(i) {
-  let zMax = 0; for (let k = 0; k < N; k++) if (pz[k] > zMax) zMax = pz[k];
-  const top = zMax + 0.35;
-  for (let s = -16; s <= 16; s++) {
-    const k = cyc(i + s), w = Math.exp(-(s * s) / 90);
-    pz[k] = Math.max(pz[k], pz[k] + (top - pz[k]) * w);
-  }
-  if (top > 4) { // renormalise depth range
-    let mn = Infinity, mx = -Infinity;
-    for (let k = 0; k < N; k++) { mn = Math.min(mn, pz[k]); mx = Math.max(mx, pz[k]); }
-    for (let k = 0; k < N; k++) pz[k] = (pz[k] - mn) / Math.max(1e-6, mx - mn) * 2;
-  }
-}
-function attachLoop(i, F) {
-  for (let j = atts.length - 1; j >= 0; j--) {
-    const a = atts[j];
-    if (a.type === 'v' && cycDist(a.i, i) < 4) atts.splice(j, 1);
-  }
-  for (const a of atts) {
-    if (a.type === 'f' && cycDist(a.i, i) < 4) return a.F === F.idx ? 'same' : false;
-  }
-  const a = { type: 'f', F: F.idx, i, dir: 1 };
-  atts.push(a);
-  layerFingers();
-  a.dir = chooseDir(a);
-  return true;
-}
-function dropLoops(F) {
-  const before = atts.length;
-  if (before === atts.filter(a => !(a.type === 'f' && a.F === F.idx)).length) { toast(`${fingerLabel(F)} holds no loops`); return; }
-  pushUndo();
-  atts = atts.filter(a => !(a.type === 'f' && a.F === F.idx));
-  toast(`Dropped loops from ${fingerLabel(F)}`);
-}
-function toggleLock(F, state) {
-  F.locked = state === undefined ? !F.locked : state;
-  toast(`${fingerLabel(F)} ${F.locked ? 'pinned 🔒' : 'unpinned'}`);
-}
-
-/* =====================================================================
-   POINTER INPUT (mouse, pen, multi-touch)
-   ===================================================================== */
-canvas.addEventListener('contextmenu', e => {
-  e.preventDefault();
-  const w = toWorld(e);
-  const hit = nearestFinger(w.x, w.y, FR * 1.8);
-  if (hit) dropLoops(hit.F);
-});
-canvas.addEventListener('pointerdown', e => {
-  if (e.button === 2) return;
-  e.preventDefault();
-  if (morph) return;
-  try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
-  const w = toWorld(e);
-  const touch = e.pointerType !== 'mouse';
-  const tol = (touch ? 24 : 12) / view.s;
-  const hitF = nearestFinger(w.x, w.y, FR + tol);
-  const pi = nearestParticle(w.x, w.y, tol);
-  let target = null;
-  if (lockMode && hitF) target = 'finger';
-  else if (grabMode === 'finger') target = hitF ? 'finger' : null;
-  else if (grabMode === 'string') target = pi >= 0 ? 'string' : null;
-  else {
-    if (hitF && hitF.d <= FR * 0.95 + (touch ? 8 : 1) / view.s) target = 'finger';
-    else if (pi >= 0) target = 'string';
-    else if (hitF) target = 'finger';
-  }
-  if (!target) return;
-
-  if (target === 'finger') {
-    const F = hitF.F;
-    const rec = { type: 'finger', F, offx: F.x - w.x, offy: F.y - w.y, sx: e.clientX, sy: e.clientY, moved: false, wasLocked: F.locked, undone: false };
-    if (F.locked && !lockMode) rec.type = 'lockedTap';
-    else {
-      if (lockMode) F.locked = false;
-      F.drag = true; F.tx = F.x; F.ty = F.y;
-    }
-    rec.lp = setTimeout(() => { if (!rec.moved) { rec.longPressed = true; F.drag = false; if (lockMode) F.locked = rec.wasLocked; dropLoops(F); } }, 650);
-    pointers.set(e.pointerId, rec);
-    return;
-  }
-  // String pinch
-  const P = startPinch(pi, w);
-  if (P) pointers.set(e.pointerId, { type: 'pinch', P });
-});
-/* Shared by mouse/touch pinches and webcam pinch gestures */
-function startPinch(pi, w) {
-  pushUndo();
-  const attHit = atts.findIndex(a => a.type === 'f' && cycDist(a.i, pi) <= 2);
-  if (attHit >= 0) {
-    const F = fingers[atts[attHit].F];
-    if (F.locked) { toast(`${fingerLabel(F)} is pinned — unpin it to lift its loop`); undoStack.pop(); updateUndoBtn(); return null; }
-    atts.splice(attHit, 1);
-    toast(`Lifted loop off ${fingerLabel(F)}`);
-  }
-  const viaHit = atts.findIndex(a => a.type === 'v' && cycDist(a.i, pi) <= 3);
-  if (viaHit >= 0) atts.splice(viaHit, 1);
-  if (pinches.some(P => cycDist(P.i, pi) < 3)) { undoStack.pop(); updateUndoBtn(); return null; }
-  const P = { i: pi, x: px[pi], y: py[pi], tx: w.x, ty: w.y };
-  pinches.push(P);
-  liftStrand(pi);
-  return P;
-}
-function dropPinch(P, w, exclude) {
-  pinches = pinches.filter(q => q !== P);
-  // Guided pick?
-  if (mode === 'guided' && STEPS[guided.step].next) {
-    const st = STEPS[guided.step], nextH = FORMS[st.next].holder;
-    for (let k = 0; k < st.picks.length; k++) {
-      if (guided.done[k]) continue;
-      const pk = st.picks[k], F = fingerByCode(nextH, pk.to);
-      if (exclude && exclude.includes(F)) continue;
-      if (inRange(P.i, segRanges[pk.seg]) && Math.min(Math.hypot(F.x - w.x, F.y - w.y), Math.hypot(F.hx - w.x, F.hy - w.y)) < FR * 3.6) {
-        guided.done[k] = true;
-        attachLoop(P.i, F);
-        const left = guided.done.filter(d => !d).length;
-        toast(left ? `Nice! ${left} more to go` : 'Perfect — forming the next figure…');
-        if (!left) guided.timer = setTimeout(() => morphTo(st.next, { noUndo: false }), 650);
-        updateUI();
-        return;
-      }
-    }
-  }
-  let hit = null, bd = FR * 2.8;
-  for (const F of fingers) {
-    if (exclude && exclude.includes(F)) continue;
-    const d = Math.hypot(F.x - w.x, F.y - w.y);
-    if (d < bd) { bd = d; hit = F; }
-  }
-  if (hit) {
-    const r = attachLoop(P.i, hit);
-    if (r === true) toast(`Looped onto ${fingerLabel(hit)}`);
-    else if (r === false) toast('Too close to another loop on the string');
-  }
-}
-canvas.addEventListener('pointermove', e => {
-  const rec = pointers.get(e.pointerId);
-  const w = toWorld(e);
-  if (!rec) {
-    if (e.pointerType === 'mouse') {
-      const hf = nearestFinger(w.x, w.y, FR + 12 / view.s);
-      const pi = hf ? -1 : nearestParticle(w.x, w.y, 12 / view.s);
-      hover = hf ? hf.F : null;
-      canvas.style.cursor = morph ? 'progress' : (hf || pi >= 0 ? 'grab' : 'crosshair');
-    }
-    return;
-  }
-  canvas.style.cursor = 'grabbing';
-  if (rec.type === 'finger' || rec.type === 'lockedTap') {
-    if (Math.hypot(e.clientX - rec.sx, e.clientY - rec.sy) > 6) { rec.moved = true; clearTimeout(rec.lp); }
-    if (rec.type === 'lockedTap') {
-      if (rec.moved && !rec.warned) { rec.warned = true; toast(`${fingerLabel(rec.F)} is pinned — double-tap or use the Lock tool to move it`); }
-      return;
-    }
-    if (rec.moved && !rec.undone) { rec.undone = true; pushUndo(); }
-    rec.F.tx = clampN(w.x + rec.offx, 10, worldW - 10); rec.F.ty = clampN(w.y + rec.offy, 10, worldH - 10);
-  } else if (rec.type === 'pinch') {
-    rec.P.tx = clampN(w.x, 10, worldW - 10); rec.P.ty = clampN(w.y, 10, worldH - 10);
-  }
-});
-function endPointer(e, cancelled) {
-  const rec = pointers.get(e.pointerId);
-  if (!rec) return;
-  pointers.delete(e.pointerId);
-  clearTimeout(rec.lp);
-  canvas.style.cursor = 'crosshair';
-  const w = toWorld(e);
-  if (rec.type === 'finger' || rec.type === 'lockedTap') {
-    const F = rec.F;
-    F.drag = false;
-    if (rec.longPressed) return;
-    if (lockMode) {
-      F.locked = rec.moved ? true : !rec.wasLocked;
-      toast(`${fingerLabel(F)} ${F.locked ? 'pinned 🔒' : 'unpinned'}`);
-    } else if (!rec.moved && !cancelled) {
-      const now = performance.now();
-      if (lastTap.F === F.idx && now - lastTap.t < 330) { toggleLock(F); lastTap.F = -1; }
-      else lastTap = { F: F.idx, t: now };
-    }
-    return;
-  }
-  if (rec.type === 'pinch') {
-    if (cancelled) { pinches = pinches.filter(q => q !== rec.P); return; }
-    dropPinch(rec.P, w);
-  }
-}
-canvas.addEventListener('pointerup', e => endPointer(e, false));
-canvas.addEventListener('pointercancel', e => endPointer(e, true));
-canvas.addEventListener('lostpointercapture', e => endPointer(e, true));
-canvas.addEventListener('pointerleave', () => { hover = null; });
-
-/* =====================================================================
-   RENDERING
-   ===================================================================== */
-function buildWrapSegs() {
-  wsAtt.fill(-1);
-  atts.forEach((a, ai) => {
-    if (a.type !== 'f' || a.cx === undefined) return;
-    const k0 = cyc(a.i - 1);
-    wsAtt[k0] = ai; wsHalf[k0] = 0; wsAtt[a.i] = ai; wsHalf[a.i] = 1;
-  });
-  cum[0] = 0;
-  for (let k = 0; k < N; k++) {
-    const ai = wsAtt[k];
-    const L = ai >= 0 ? atts[ai].R * atts[ai].len / 2 : Math.hypot(px[cyc(k + 1)] - px[k], py[cyc(k + 1)] - py[k]);
-    cum[k + 1] = cum[k] + L;
-  }
-}
-function tracePath(i0, count) {
-  ctx.moveTo(px[i0], py[i0]);
-  for (let s = 0; s < count; s++) {
-    const k = (i0 + s) % N, k1 = k === N - 1 ? 0 : k + 1;
-    const ai = wsAtt[k];
-    if (ai >= 0) {
-      const a = atts[ai], h = a.len / 2 * a.dir, a0 = a.tIn + (wsHalf[k] ? h : 0);
-      ctx.arc(a.cx, a.cy, a.R, a0, a0 + h, a.dir < 0);
-    } else ctx.lineTo(px[k1], py[k1]);
-  }
-}
-function addTicks(i0, count) {
-  const sp = SW * 0.95, hw = SW * 0.5, sk = SW * 0.42;
-  for (let s = 0; s < count; s++) {
-    const k = (i0 + s) % N; if (wsAtt[k] >= 0) continue;
-    const k1 = k === N - 1 ? 0 : k + 1;
-    const ax = px[k], ay = py[k], dx = px[k1] - ax, dy = py[k1] - ay, d = Math.hypot(dx, dy);
-    if (d < 0.01) continue;
-    const tx = dx / d, ty = dy / d, nx = -ty, ny = tx;
-    let q = (sp - (cum[k] % sp)) % sp;
-    for (; q < d; q += sp) {
-      const x = ax + tx * q, y = ay + ty * q;
-      ctx.moveTo(x + nx * hw - tx * sk, y + ny * hw - ty * sk);
-      ctx.lineTo(x - nx * hw + tx * sk, y - ny * hw + ty * sk);
-    }
-  }
-}
-function drawBody(i0, count, now) {
-  const mat = MATERIALS[params.material];
-  ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-  if (mat.glow) {
-    ctx.save(); ctx.globalCompositeOperation = 'lighter';
-    ctx.strokeStyle = mat.glow; ctx.lineWidth = SW * 3.4;
-    ctx.beginPath(); tracePath(i0, count); ctx.stroke(); ctx.restore();
-  }
-  ctx.strokeStyle = mat.edge; ctx.lineWidth = SW + 1.8;
-  ctx.beginPath(); tracePath(i0, count); ctx.stroke();
-  if (mat.rainbow) {
-    ctx.lineWidth = SW;
-    for (let c = 0; c < count; c += 6) {
-      const n = Math.min(6, count - c), k0 = (i0 + c) % N;
-      ctx.strokeStyle = `hsl(${((k0 / N) * 360 + now * 0.03) % 360},92%,60%)`;
-      ctx.beginPath(); tracePath(k0, n); ctx.stroke();
-    }
-  } else {
-    ctx.strokeStyle = mat.main; ctx.lineWidth = SW;
-    ctx.beginPath(); tracePath(i0, count); ctx.stroke();
-  }
-  ctx.strokeStyle = mat.tick; ctx.lineWidth = 1.35; ctx.lineCap = 'butt';
-  ctx.beginPath(); addTicks(i0, count); ctx.stroke();
-  ctx.save(); ctx.translate(-SW * 0.14, -SW * 0.16);
-  ctx.lineCap = 'round'; ctx.strokeStyle = mat.hi; ctx.lineWidth = SW * 0.26;
-  ctx.beginPath(); tracePath(i0, count); ctx.stroke(); ctx.restore();
-}
-function findCrossings() {
-  crossings.length = 0;
-  const minx = new Float32Array(N), maxx = new Float32Array(N), miny = new Float32Array(N), maxy = new Float32Array(N);
-  for (let i = 0; i < N; i++) {
-    const j = i === N - 1 ? 0 : i + 1;
-    minx[i] = Math.min(px[i], px[j]); maxx[i] = Math.max(px[i], px[j]);
-    miny[i] = Math.min(py[i], py[j]); maxy[i] = Math.max(py[i], py[j]);
-  }
-  for (let i = 0; i < N; i++) {
-    if (wsAtt[i] >= 0) continue;
-    const i1 = i === N - 1 ? 0 : i + 1;
-    const ax = px[i], ay = py[i], bx = px[i1], by = py[i1];
-    for (let j = i + 4; j < N; j++) {
-      if (N - (j - i) < 4) continue;
-      if (maxx[j] < minx[i] || minx[j] > maxx[i] || maxy[j] < miny[i] || miny[j] > maxy[i]) continue;
-      if (wsAtt[j] >= 0) continue;
-      const j1 = j === N - 1 ? 0 : j + 1;
-      const cx = px[j], cy = py[j], dx = px[j1], dy = py[j1];
-      const r1x = bx - ax, r1y = by - ay, r2x = dx - cx, r2y = dy - cy;
-      const den = r1x * r2y - r1y * r2x;
-      if (Math.abs(den) < 1e-9) continue;
-      const t = ((cx - ax) * r2y - (cy - ay) * r2x) / den;
-      const u = ((cx - ax) * r1y - (cy - ay) * r1x) / den;
-      if (t < 0 || t > 1 || u < 0 || u > 1) continue;
-      const zi = pz[i] + (pz[i1] - pz[i]) * t, zj = pz[j] + (pz[j1] - pz[j]) * u;
-      const overI = zi > zj + 1e-4 || (Math.abs(zi - zj) <= 1e-4 && i > j);
-      crossings.push({ over: overI ? i : j, z: Math.max(zi, zj), x: ax + r1x * t, y: ay + r1y * t });
-      if (crossings.length > 400) return;
-    }
-  }
-  crossings.sort((a, b) => a.z - b.z);
-}
-function drawString(now) {
-  buildWrapSegs();
-  // Drop shadow of the whole loop
-  ctx.save();
-  ctx.translate(4, 7); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-  ctx.strokeStyle = 'rgba(0,0,0,0.36)'; ctx.lineWidth = SW + 3;
-  ctx.beginPath(); tracePath(0, N); ctx.stroke();
-  ctx.restore();
-  drawBody(0, N, now);
-  // Over/under: redraw the over strand at every crossing, cutting a gap in the under strand
-  findCrossings();
-  for (const c of crossings) {
-    const k = c.over;
-    ctx.lineJoin = 'round'; ctx.lineCap = 'butt';
-    ctx.strokeStyle = HALO; ctx.lineWidth = SW + 7;
-    ctx.beginPath(); tracePath(cyc(k - 2), 5); ctx.stroke();
-    ctx.save(); ctx.translate(2.5, 4);
-    ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.lineWidth = SW + 1;
-    ctx.beginPath(); tracePath(cyc(k - 2), 5); ctx.stroke(); ctx.restore();
-    drawBody(cyc(k - 3), 7, now);
-  }
-}
-
-function roundRect(x, y, w, h, r) {
-  r = Math.min(r, w / 2, h / 2);
-  ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
-  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
-}
-function currentHolder() { return morph ? FORMS[morph.key].holder : (FORMS[currentForm] ? FORMS[currentForm].holder : 1); }
-
-function drawRegions() {
-  const holder = currentHolder();
-  for (const p of [1, 2]) {
-    const o = regionOrigin(p);
-    const g = ctx.createRadialGradient(o.x + REG_W / 2, o.y + REG_H / 2, 40, o.x + REG_W / 2, o.y + REG_H / 2, REG_W * 0.7);
-    g.addColorStop(0, p === 1 ? '#171b30' : '#13202a'); g.addColorStop(1, '#0e111c');
-    ctx.fillStyle = g;
-    ctx.beginPath(); roundRect(o.x + 8, o.y + 8, REG_W - 16, REG_H - 16, 26); ctx.fill();
-    ctx.strokeStyle = p === holder ? (p === 1 ? 'rgba(124,128,255,0.35)' : 'rgba(61,214,200,0.35)') : 'rgba(255,255,255,0.05)';
-    ctx.lineWidth = 2; ctx.stroke();
-    // dot grid
-    ctx.fillStyle = 'rgba(255,255,255,0.035)';
-    for (let gx = 60; gx < REG_W - 40; gx += 40) for (let gy = 50; gy < REG_H - 40; gy += 40) ctx.fillRect(o.x + gx, o.y + gy, 2, 2);
-    // label
-    ctx.font = '700 22px ui-sans-serif,system-ui,sans-serif';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillStyle = p === 1 ? 'rgba(185,188,255,0.55)' : 'rgba(143,240,228,0.55)';
-    const ly = p === 1 ? o.y + REG_H - 30 : o.y + 32;
-    ctx.fillText(`PLAYER ${p}${p === holder ? '  •  holding' : ''}`, o.x + REG_W / 2, ly);
-    ctx.font = '600 14px ui-sans-serif,system-ui,sans-serif';
-    ctx.fillStyle = 'rgba(255,255,255,0.22)';
-    ctx.fillText(p === 1 ? 'near side ↓' : 'near side ↑', o.x + REG_W / 2, p === 1 ? ly - 24 : ly + 24);
-  }
-}
-function drawHand(p, side, active) {
-  const fs = [0, 1, 2, 3, 4].map(f => fingers[fingerIdx(p, side, f)]);
-  const out = side === 'L' ? -1 : 1;
-  let dx = 0, dy = 0;
-  for (const F of fs) { dx += F.x - F.hx; dy += F.y - F.hy; }
-  dx /= 5; dy /= 5;
-  const dm = Math.hypot(dx, dy); if (dm > 90) { dx *= 90 / dm; dy *= 90 / dm; }
-  const palmX = fs[2].hx + dx + out * 72;
-  const yT = fs[0].hy + dy, yP = fs[4].hy + dy;
-  const top = Math.min(yT, yP) - 28, bot = Math.max(yT, yP) + 28;
-  const o = regionOrigin(p);
-  const base = p === 1 ? ['#5a5fa8', '#3a3e72', '#6d73c4'] : ['#3c8590', '#265860', '#4ea3ad'];
-  ctx.save();
-  ctx.globalAlpha = active ? 1 : 0.55;
-  // forearm toward the player
-  const armStartY = p === 1 ? bot - 30 : top + 30;
-  const armEndY = p === 1 ? o.y + REG_H + 120 : o.y - 120;
-  ctx.strokeStyle = base[1]; ctx.lineCap = 'round'; ctx.lineWidth = 78;
-  ctx.beginPath(); ctx.moveTo(palmX, armStartY); ctx.lineTo(palmX + out * 70, armEndY); ctx.stroke();
-  ctx.strokeStyle = 'rgba(255,255,255,0.05)'; ctx.lineWidth = 60; ctx.stroke();
-  // palm (seen edge-on from above)
-  const pg = ctx.createLinearGradient(palmX - 36, 0, palmX + 36, 0);
-  pg.addColorStop(0, out < 0 ? base[1] : base[0]); pg.addColorStop(1, out < 0 ? base[0] : base[1]);
-  ctx.fillStyle = pg;
-  ctx.beginPath(); roundRect(palmX - 36, top, 72, bot - top, 32); ctx.fill();
-  ctx.strokeStyle = 'rgba(255,255,255,0.10)'; ctx.lineWidth = 2; ctx.stroke();
-  // fingers
-  for (const F of fs) {
-    const kx = palmX - out * 24, ky = F.hy + dy;
-    const wdt = F.f === 0 ? 25 : F.f === 4 ? 17 : 20;
-    ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.lineWidth = wdt + 4; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(kx, ky + 3); ctx.lineTo(F.x, F.y + 3); ctx.stroke();
-    ctx.strokeStyle = base[0]; ctx.lineWidth = wdt;
-    ctx.beginPath(); ctx.moveTo(kx, ky); ctx.lineTo(F.x, F.y); ctx.stroke();
-    ctx.strokeStyle = 'rgba(255,255,255,0.10)'; ctx.lineWidth = wdt * 0.35;
-    ctx.beginPath(); ctx.moveTo(kx, ky - wdt * 0.2); ctx.lineTo(F.x, F.y - wdt * 0.2); ctx.stroke();
-  }
-  // fingertip pegs
-  for (const F of fs) {
-    const rg = ctx.createRadialGradient(F.x - 4, F.y - 5, 2, F.x, F.y, FR);
-    rg.addColorStop(0, base[2]); rg.addColorStop(1, base[1]);
-    ctx.fillStyle = rg;
-    ctx.beginPath(); ctx.arc(F.x, F.y, FR, 0, TAU); ctx.fill();
-    ctx.strokeStyle = hover === F ? '#ffffff' : 'rgba(255,255,255,0.22)'; ctx.lineWidth = hover === F ? 2.5 : 1.5; ctx.stroke();
-    ctx.fillStyle = 'rgba(255,235,225,0.22)';
-    ctx.beginPath(); ctx.ellipse(F.x - 2, F.y - 4, 5, 3.5, -0.3, 0, TAU); ctx.fill();
-    if (params.labels) {
-      ctx.fillStyle = 'rgba(255,255,255,0.85)';
-      ctx.font = '700 11px ui-sans-serif,system-ui,sans-serif';
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(FLETTER[F.f], F.x, F.y + 1);
-    }
-  }
-  ctx.restore();
-}
-function drawLock(x, y) {
-  ctx.save();
-  ctx.translate(x + FR * 0.95, y - FR * 0.95);
-  ctx.fillStyle = '#ffb547'; ctx.strokeStyle = '#ffb547'; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.arc(0, -3, 4, Math.PI, 0); ctx.stroke();
-  ctx.beginPath(); roundRect(-6, -3, 12, 9, 2); ctx.fill();
-  ctx.fillStyle = '#3b2c12'; ctx.fillRect(-1, 0, 2, 3);
-  ctx.restore();
-}
-function drawFingerOverlays(now) {
-  for (const F of fingers) {
-    if (F.locked) {
-      ctx.strokeStyle = 'rgba(255,181,71,0.9)'; ctx.lineWidth = 2.5; ctx.setLineDash([5, 4]);
-      ctx.beginPath(); ctx.arc(F.x, F.y, FR + 8, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
-      drawLock(F.x, F.y);
-    }
-    if (F.cam && !F.drag) {
-      ctx.strokeStyle = 'rgba(90,220,255,0.85)'; ctx.lineWidth = 2.5;
-      ctx.beginPath(); ctx.arc(F.x, F.y, FR + 5, 0, TAU); ctx.stroke();
-    }
-    if (F.drag) {
-      ctx.strokeStyle = 'rgba(124,156,255,0.9)'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(F.x, F.y, FR + 6 + Math.sin(now / 120) * 1.5, 0, TAU); ctx.stroke();
-    }
-  }
-  for (const P of pinches) {
-    ctx.fillStyle = 'rgba(124,156,255,0.18)';
-    ctx.beginPath(); ctx.arc(P.x, P.y, 20, 0, TAU); ctx.fill();
-    ctx.strokeStyle = 'rgba(160,185,255,0.95)'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(P.x, P.y, 11, 0, TAU); ctx.stroke();
-  }
-}
-function drawGuides(now) {
-  if (mode !== 'guided' || morph) return;
-  const st = STEPS[guided.step];
-  if (!st || !st.next) return;
-  const nextH = FORMS[st.next].holder;
-  const pulse = 0.5 + 0.5 * Math.sin(now / 260);
-  st.picks.forEach((pk, k) => {
-    const F = fingerByCode(nextH, pk.to);
-    const r = segRanges[pk.seg];
-    if (guided.done[k]) {
-      ctx.strokeStyle = 'rgba(46,204,143,0.9)'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(F.x, F.y, FR + 14, 0, TAU); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(F.x - 7, F.y + FR + 26); ctx.lineTo(F.x - 2, F.y + FR + 31); ctx.lineTo(F.x + 8, F.y + FR + 20); ctx.stroke();
-      return;
-    }
-    if (!r || r.count < 1) return;
-    // highlight the strand to scoop
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-    ctx.strokeStyle = `rgba(255,214,90,${0.18 + 0.22 * pulse})`; ctx.lineWidth = SW + 16;
-    ctx.beginPath(); tracePath(r.i0, r.count); ctx.stroke();
-    ctx.strokeStyle = `rgba(255,230,140,${0.5 + 0.4 * pulse})`; ctx.lineWidth = 2;
-    ctx.setLineDash([10, 8]); ctx.lineDashOffset = -now / 40;
-    ctx.beginPath(); tracePath(r.i0, r.count); ctx.stroke();
-    ctx.restore();
-    // target ring
-    const rr = FR + 14 + pulse * 6;
-    ctx.strokeStyle = `rgba(255,214,90,${0.6 + 0.4 * pulse})`; ctx.lineWidth = 3;
-    ctx.setLineDash([7, 6]); ctx.lineDashOffset = now / 50;
-    ctx.beginPath(); ctx.arc(F.x, F.y, rr, 0, TAU); ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.beginPath(); ctx.arc(F.x, F.y, FR * 3.6, 0, TAU);
-    ctx.fillStyle = 'rgba(255,214,90,0.05)'; ctx.fill();
-    // arrow from strand to target
-    const mi = cyc(r.i0 + Math.floor(r.count / 2));
-    const sx = px[mi], sy = py[mi], ex = F.x, ey = F.y;
-    const mx = (sx + ex) / 2, my = (sy + ey) / 2, ddx = ex - sx, ddy = ey - sy, dd = Math.hypot(ddx, ddy) || 1;
-    const cxp = mx - ddy / dd * dd * 0.18 * (k % 2 ? -1 : 1), cyp = my + ddx / dd * dd * 0.18 * (k % 2 ? -1 : 1);
-    const ux = ex - cxp, uy = ey - cyp, ul = Math.hypot(ux, uy) || 1;
-    const tipx = ex - ux / ul * (rr + 4), tipy = ey - uy / ul * (rr + 4);
-    ctx.strokeStyle = 'rgba(255,214,90,0.55)'; ctx.lineWidth = 2.5; ctx.setLineDash([6, 7]); ctx.lineDashOffset = -now / 30;
-    ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo(cxp, cyp, tipx, tipy); ctx.stroke(); ctx.setLineDash([]);
-    const ang = Math.atan2(tipy - cyp, tipx - cxp);
-    ctx.fillStyle = 'rgba(255,214,90,0.85)';
-    ctx.beginPath(); ctx.moveTo(tipx, tipy);
-    ctx.lineTo(tipx - Math.cos(ang - 0.45) * 14, tipy - Math.sin(ang - 0.45) * 14);
-    ctx.lineTo(tipx - Math.cos(ang + 0.45) * 14, tipy - Math.sin(ang + 0.45) * 14); ctx.closePath(); ctx.fill();
-    // label
-    ctx.font = '700 15px ui-sans-serif,system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    const lab = `${k + 1}. ${fingerLabel(F)}`;
-    const ty = F.y + (F.p === 1 ? FR + 40 : -FR - 40);
-    const tw = ctx.measureText(lab).width + 14;
-    ctx.fillStyle = 'rgba(20,18,8,0.85)'; ctx.beginPath(); roundRect(F.x - tw / 2, ty - 12, tw, 24, 8); ctx.fill();
-    ctx.fillStyle = '#ffd65a'; ctx.fillText(lab, F.x, ty + 1);
-    // number badge on strand
-    ctx.fillStyle = '#ffd65a'; ctx.beginPath(); ctx.arc(sx, sy, 11, 0, TAU); ctx.fill();
-    ctx.fillStyle = '#1b1606'; ctx.font = '800 13px ui-sans-serif,system-ui,sans-serif'; ctx.fillText(String(k + 1), sx, sy + 1);
-  });
-}
-
-function render(now) {
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.setTransform(view.dpr * view.s, 0, 0, view.dpr * view.s, view.dpr * view.ox, view.dpr * view.oy);
-  drawRegions();
-  const holder = currentHolder();
-  for (const p of [1, 2]) for (const side of ['L', 'R']) drawHand(p, side, p === holder);
-  drawString(now);
-  drawFingerOverlays(now);
-  drawGuides(now);
-  drawCamOverlay();
-}
-
-/* =====================================================================
-   MAIN LOOP
-   ===================================================================== */
-let last = performance.now(), acc = 0, fpsAcc = 0, fpsN = 0, statT = 0;
-const H = 1 / 120;
-function frame(now) {
-  const dt = Math.min(0.05, (now - last) / 1000); last = now;
-  fpsAcc += dt; fpsN++;
-  if (ar.on) { camTick(now); arFrame(now); requestAnimationFrame(frame); return; }
-  camTick(now);
-  if (morph) updateMorph(now);
-  else {
-    acc += dt;
-    let n = 0;
-    while (acc >= H && n < 5) { physicsStep(H); acc -= H; n++; }
-    if (n === 5) acc = 0;
-    frameNo++;
-    if (params.slide && frameNo % 4 === 0) slideLoops();
-  }
-  render(now);
-  if (now - statT > 500) {
-    stats.fps = fpsN / Math.max(1e-6, fpsAcc); fpsAcc = 0; fpsN = 0; statT = now;
-    statsEl.textContent = `${Math.round(stats.fps)} FPS · ${N} segments · ${crossings.length} crossings · stretch ${Math.round(Math.max(0, stats.stretch - 1) * 100)}%`;
-  }
-  requestAnimationFrame(frame);
-}
-
-/* =====================================================================
-   UI
-   ===================================================================== */
-const $ = id => document.getElementById(id);
-const statsEl = $('stats');
-const toastEl = $('toast');
-let toastT = null;
-function toast(msg) {
-  toastEl.textContent = msg; toastEl.classList.add('show');
-  clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('show'), 1800);
-}
-function updateUndoBtn() { $('undoBtn').disabled = undoStack.length === 0; }
-
-const formSel = $('formSel');
-for (const k of PRESETS) { const o = document.createElement('option'); o.value = k; o.textContent = FORMS[k].name; formSel.appendChild(o); }
-
-const dotsEl = $('stepDots');
-STEPS.forEach((s, i) => {
-  const d = document.createElement('span'); d.title = s.title;
-  d.addEventListener('click', () => { if (mode === 'guided') morphTo(STEPS[i].form); });
-  dotsEl.appendChild(d);
-});
-
-function updateUI() {
-  document.querySelectorAll('#modeSeg button').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
-  $('guideCard').style.display = mode === 'guided' ? '' : 'none';
-  $('formLbl').textContent = mode === 'guided' ? 'Jump to formation' : 'Formation presets';
-  $('morphBtn').textContent = mode === 'guided' ? 'Go' : 'Morph';
-  if (PRESETS.includes(currentForm)) formSel.value = currentForm;
-  const fm = FORMS[currentForm];
-  $('hudTitle').textContent = fm ? fm.name : 'Free form';
-  $('hudSub').textContent = mode === 'guided' ? `Guided tutorial · step ${guided.step + 1} of ${STEPS.length}` : 'Free play · drag fingers, pinch & loop the string';
-  if (mode === 'guided') {
-    const st = STEPS[guided.step];
-    $('stepNum').textContent = `Step ${guided.step + 1} / ${STEPS.length}`;
-    const h = FORMS[st.form].holder;
-    const tag = $('holderTag'); tag.textContent = `Player ${h} holds`; tag.className = `tag p${h}`;
-    $('stepTitle').textContent = st.title;
-    $('stepText').textContent = st.text;
-    const ul = $('pickList'); ul.innerHTML = '';
-    if (st.next) {
-      const nh = FORMS[st.next].holder;
-      st.picks.forEach((pk, k) => {
-        const li = document.createElement('li');
-        if (guided.done[k]) li.className = 'done';
-        li.innerHTML = `<span class="box">${guided.done[k] ? '✓' : ''}</span><span>Drag glowing strand <b>${k + 1}</b> into the ring on <b>${fingerLabel(fingerByCode(nh, pk.to))}</b></span>`;
-        ul.appendChild(li);
-      });
-      const li = document.createElement('li');
-      li.innerHTML = `<span class="box" style="border-color:#7c9cff"></span><span>Result: <b>${FORMS[st.next].name}</b> (held by Player ${nh})</span>`;
-      ul.appendChild(li);
-    }
-    $('prevStep').disabled = guided.step === 0;
-    $('nextStep').disabled = guided.step === STEPS.length - 1;
-    $('autoStep').textContent = st.next ? 'Auto-perform' : 'Restart ⟲';
-    [...dotsEl.children].forEach((d, i) => { d.className = i === guided.step ? 'on' : (i < guided.step ? 'past' : ''); });
-  }
-  updateUndoBtn();
-}
-
-document.querySelectorAll('#modeSeg button').forEach(b => b.addEventListener('click', () => {
-  if (mode === b.dataset.mode) return;
-  mode = b.dataset.mode;
-  if (mode === 'guided') {
-    const si = STEPS.findIndex(s => s.form === currentForm);
-    if (si >= 0 && atts.length) { guided.step = si; guided.done = STEPS[si].picks.map(() => false); updateUI(); }
-    else { guided.step = 0; morphTo(STEPS[0].form); }
-    toast('Guided tutorial: follow the glowing strands');
-  } else {
-    clearTimeout(guided.timer);
-    toast('Free play: the string is all yours');
-  }
-  updateUI();
-}));
-document.querySelectorAll('#grabSeg button').forEach(b => b.addEventListener('click', () => {
-  grabMode = b.dataset.g;
-  document.querySelectorAll('#grabSeg button').forEach(x => x.classList.toggle('on', x === b));
-}));
-function setLockMode(v) {
-  lockMode = v; $('lockBtn').classList.toggle('on', v);
-  toast(v ? 'Lock tool on: tap a fingertip to pin/unpin, or drag it and it stays pinned' : 'Lock tool off');
-}
-$('lockBtn').addEventListener('click', () => setLockMode(!lockMode));
-$('unlockAll').addEventListener('click', () => { fingers.forEach(F => F.locked = false); toast('All fingers unpinned'); });
-$('morphBtn').addEventListener('click', () => morphTo(formSel.value));
-formSel.addEventListener('change', () => { if (mode === 'guided') morphTo(formSel.value); });
-$('prevStep').addEventListener('click', () => { if (guided.step > 0) morphTo(STEPS[guided.step - 1].form); });
-$('nextStep').addEventListener('click', () => { if (guided.step < STEPS.length - 1) morphTo(STEPS[guided.step + 1].form); });
-function autoStep() {
-  if (mode !== 'guided') { mode = 'guided'; }
-  const st = STEPS[guided.step];
-  if (st.next) morphTo(st.next, { dur: 1600 }); else morphTo(STEPS[0].form);
-}
-$('autoStep').addEventListener('click', autoStep);
-$('undoBtn').addEventListener('click', undo);
-function resetString() {
-  if (mode === 'guided') { morphTo(STEPS[guided.step].form, { dur: 700 }); toast('Step restarted'); }
-  else { morphTo('pos1', { dur: 900 }); toast('String reset to Position 1'); }
-}
-$('resetBtn').addEventListener('click', resetString);
-
-function bindSlider(key, fmt) {
-  const s = $('s_' + key), v = $('v_' + key);
-  const upd = () => { params[key] = parseFloat(s.value); v.textContent = fmt(params[key]); };
-  s.addEventListener('input', upd); upd();
-}
-bindSlider('tension', x => `${Math.round(x * 100)}%`);
-bindSlider('elasticity', x => `${Math.round((1.02 + x * 0.3 - 1) * 100)}% max stretch`);
-bindSlider('gravity', x => `${Math.round(x * 2400)} u/s²`);
-bindSlider('damping', x => `${(x * 8).toFixed(1)}% / tick`);
-$('c_self').addEventListener('change', e => params.selfCollide = e.target.checked);
-$('c_slide').addEventListener('change', e => params.slide = e.target.checked);
-$('c_hold').addEventListener('change', e => { params.holdX = e.target.checked; toast(params.holdX ? 'Crossings hold by friction' : 'Crossings released: string relaxes to straight lines'); });
-$('c_labels').addEventListener('change', e => params.labels = e.target.checked);
-document.querySelectorAll('#swatches .sw').forEach(b => b.addEventListener('click', () => {
-  params.material = b.dataset.m;
-  document.querySelectorAll('#swatches .sw').forEach(x => x.classList.toggle('on', x === b));
-}));
-
-/* =====================================================================
-   WEBCAM HAND TRACKING
-   MediaPipe Hand Landmarker is loaded on demand (only when the user
-   presses "Use my real hands"); everything else stays dependency-free.
+   HAND TRACKING
    ===================================================================== */
 const MP_VER = '0.10.14';
 const MP_BASE = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VER}`;
 const MP_MODEL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
-const TIP = [4, 8, 12, 16, 20];
 const BONES = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
-const cam = { on: false, loading: false, landmarker: null, stream: null, lastVT: -1, target: 'auto', ctl: new Map(), fps: 0, fpsT: 0, fpsN: 0, A: 4 / 3 };
-const camVideo = $('camVideo'), camCanvas = $('camCanvas'), camCtx = camCanvas.getContext('2d');
+const TIPS = [4, 8, 12, 16, 20];
+let landmarker = null, stream = null, lastVT = -1, rawHands = [];
 
-function camStatus(msg, kind) { const el = $('camStatus'); el.textContent = msg; el.className = 'hint' + (kind ? ' ' + kind : ''); }
-function updateCamUI() {
-  const b = $('camBtn');
-  b.textContent = cam.loading ? '⏳ Starting camera…' : cam.on ? '⏹ Stop using my hands' : '📷 Use my real hands';
-  b.disabled = cam.loading;
-  $('camWrap').hidden = !cam.on || ar.on;
-}
-async function startCam() {
-  if (cam.on || cam.loading) return;
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    camStatus("This page can't reach a camera here. Open the file directly in Chrome, Edge, Safari or Firefox (or from GitHub Pages) and try again.", 'err');
-    return;
-  }
-  cam.loading = true; updateCamUI();
+async function startCamera() {
+  const st = $('status');
+  const btn = $('start');
+  st.className = ''; btn.disabled = true;
+  audioInit();
   try {
-    camStatus('Asking for camera permission…');
-    cam.stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' }, audio: false });
-    camVideo.srcObject = cam.stream;
-    await camVideo.play();
-    if (!cam.landmarker) {
-      camStatus('Loading the hand-tracking model (about 8 MB, first time only)…');
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw Object.assign(new Error('no camera API'), { name: 'NoApi' });
+    st.textContent = 'Asking for your camera…';
+    stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' }, audio: false });
+    video.srcObject = stream; await video.play();
+    if (!landmarker) {
+      st.textContent = 'Loading hand tracking (first time only)…';
       const vision = await import(`${MP_BASE}/vision_bundle.mjs`);
       const files = await vision.FilesetResolver.forVisionTasks(`${MP_BASE}/wasm`);
-      const opts = delegate => ({ baseOptions: { modelAssetPath: MP_MODEL, delegate }, runningMode: 'VIDEO', numHands: 4,
-                                  minHandDetectionConfidence: 0.5, minHandPresenceConfidence: 0.5, minTrackingConfidence: 0.5 });
-      try { cam.landmarker = await vision.HandLandmarker.createFromOptions(files, opts('GPU')); }
-      catch (_) { cam.landmarker = await vision.HandLandmarker.createFromOptions(files, opts('CPU')); }
+      const opts = delegate => ({ baseOptions: { modelAssetPath: MP_MODEL, delegate }, runningMode: 'VIDEO', numHands: 2,
+        minHandDetectionConfidence: 0.55, minHandPresenceConfidence: 0.5, minTrackingConfidence: 0.5 });
+      try { landmarker = await vision.HandLandmarker.createFromOptions(files, opts('GPU')); }
+      catch (_) { landmarker = await vision.HandLandmarker.createFromOptions(files, opts('CPU')); }
     }
-    cam.A = (camVideo.videoWidth || 640) / (camVideo.videoHeight || 480);
-    $('camWrap').style.aspectRatio = `${camVideo.videoWidth || 4} / ${camVideo.videoHeight || 3}`;
-    cam.on = true; cam.lastVT = -1;
-    camStatus('Tracking. Hold your hands up, palms toward the camera. Pinch thumb + index to grab a strand.', 'ok');
-    toast('Hand tracking on — your fingertips now move the pegs');
+    S.vw = video.videoWidth || 1280; S.vh = video.videoHeight || 720;
+    S.demo = false;
+    enterApp();
   } catch (err) {
-    stopCam(true);
+    if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
     const n = err && err.name;
-    camStatus(n === 'NotAllowedError' || n === 'SecurityError'
-      ? 'Camera access was blocked. Allow the camera for this page (address-bar icon) and press the button again. Previews embedded in other sites usually cannot use the camera, so open the file directly.'
+    st.className = 'err';
+    st.textContent = '';
+    const msg = n === 'NotAllowedError' || n === 'SecurityError' ? 'Camera access was blocked. Allow the camera for this page (the icon in the address bar) and try again. Embedded previews usually can’t use cameras — open the page directly.'
       : n === 'NotFoundError' ? 'No camera was found on this device.'
-      : n === 'NotReadableError' ? 'The camera is busy in another app. Close it there and try again.'
-      : `Couldn't start hand tracking (${(err && err.message) || err}). The first run needs an internet connection to download the tracking model.`, 'err');
-  } finally { cam.loading = false; updateCamUI(); }
-}
-function stopCam(silent) {
-  cam.on = false;
-  if (cam.stream) cam.stream.getTracks().forEach(t => t.stop());
-  cam.stream = null; camVideo.srcObject = null;
-  for (const c of cam.ctl.values()) releaseHand(c);
-  cam.ctl.clear();
-  for (const F of fingers) F.cam = false;
-  if (!silent) camStatus('Camera off. Press the button to use your hands again.');
-  updateCamUI();
-}
-function releaseHand(c) {
-  if (c.pinch && pinches.includes(c.pinch)) dropPinch(c.pinch, { x: c.pinch.tx, y: c.pinch.ty }, [c.fs[0], c.fs[1]]);
-  c.pinch = null; c.pinching = false;
-  for (const F of c.fs) F.cam = false;
-}
-function camTick(now) {
-  if (!cam.on || !cam.landmarker || camVideo.readyState < 2) return;
-  if (camVideo.currentTime === cam.lastVT) return;
-  cam.lastVT = camVideo.currentTime;
-  let res;
-  try { res = cam.landmarker.detectForVideo(camVideo, now); } catch (_) { return; }
-  cam.fpsN++;
-  if (now - cam.fpsT > 1000) { cam.fps = cam.fpsN * 1000 / (now - cam.fpsT); cam.fpsN = 0; cam.fpsT = now; }
-  if (ar.on) { ar.raw = (res.landmarks || []).map(lm => lm.map(q => ({ x: 1 - q.x, y: q.y }))); return; }
-  // mirror (selfie view) and make x aspect-correct so angles are true
-  const hands = (res.landmarks || []).map(lm => lm.map(q => ({ x: (1 - q.x) * cam.A, y: q.y })));
-  feedHands(hands, now);
-}
-/* Assign detected hands to simulator hands, then drive their fingertips. */
-function feedHands(hands, now) {
-  const A = cam.A;
-  const palm = h => { let x = 0, y = 0; for (const i of [0, 5, 9, 13, 17]) { x += h[i].x; y += h[i].y; } return { x: x / 5, y: y / 5 }; };
-  const items = hands.map(h => ({ h, c: palm(h) })).sort((a, b) => a.c.x - b.c.x);
-  const slots = [];
-  const pairUp = (list, p, x0, x1) => {
-    const mid = (x0 + x1) / 2, defL = x0 + (x1 - x0) * 0.3, defR = x0 + (x1 - x0) * 0.7;
-    if (list.length >= 2) { slots.push({ p, side: 'L', it: list[0], def: defL }); slots.push({ p, side: 'R', it: list[list.length - 1], def: defR }); }
-    else if (list.length === 1) { const L = list[0].c.x < mid; slots.push({ p, side: L ? 'L' : 'R', it: list[0], def: L ? defL : defR }); }
-  };
-  if (cam.target === 'both') {
-    pairUp(items.filter(it => it.c.x < A / 2), 1, 0, A / 2);
-    pairUp(items.filter(it => it.c.x >= A / 2), 2, A / 2, A);
-  } else {
-    const p = cam.target === 'auto' ? currentHolder() : +cam.target;
-    let list = items;
-    if (list.length > 2) list = list.slice().sort((a, b) => Math.abs(a.c.x - A / 2) - Math.abs(b.c.x - A / 2)).slice(0, 2).sort((a, b) => a.c.x - b.c.x);
-    pairUp(list, p, 0, A);
-  }
-  const seen = new Set();
-  for (const s of slots) { const key = s.p + s.side; seen.add(key); s.key = key; driveHand(s, now); }
-  for (const [key, c] of cam.ctl) if (!seen.has(key) && now - c.seen > 350) { releaseHand(c); cam.ctl.delete(key); }
-  cam.slots = slots;
-  drawCamPreview(hands, slots);
-}
-function nearestFreeParticle(x, y, maxD, skipFingers) {
-  let best = -1, bd = maxD * maxD;
-  const skip = atts.filter(a => a.type === 'f' && skipFingers.includes(fingers[a.F]));
-  for (let i = 0; i < N; i++) {
-    if (skip.some(a => cycDist(a.i, i) <= 3)) continue;
-    const dx = px[i] - x, dy = py[i] - y, d = dx * dx + dy * dy;
-    if (d < bd) { bd = d; best = i; }
-  }
-  return best;
-}
-function driveHand(s, now) {
-  const { p, side, key } = s, h = s.it.h, pc = s.it.c;
-  let c = cam.ctl.get(key);
-  const fs = [0, 1, 2, 3, 4].map(f => fingers[fingerIdx(p, side, f)]);
-  if (!c) { c = { fs, seen: now, pinch: null, pinching: false, tx: new Float32Array(5), ty: new Float32Array(5), init: false }; cam.ctl.set(key, c); }
-  c.seen = now;
-  // Hand frame: index knuckle → pinky knuckle is the near → far axis of the peg column
-  const a = h[5], b = h[17];
-  let ux = b.x - a.x, uy = b.y - a.y;
-  let span = Math.hypot(ux, uy);
-  const handLen = Math.hypot(h[9].x - h[0].x, h[9].y - h[0].y);
-  if (span < handLen * 0.35) {
-    // knuckle line seen edge-on: fall back to "perpendicular to the wrist→middle-knuckle direction"
-    const vx = h[9].x - h[0].x, vy = h[9].y - h[0].y, vl = Math.hypot(vx, vy) || 1;
-    const sgn = side === 'L' ? -1 : 1;
-    ux = -vy / vl * sgn; uy = vx / vl * sgn; span = Math.max(handLen * 0.6, 1e-3);
-  } else { ux /= span; uy /= span; }
-  const far = p === 1 ? -1 : 1;
-  const ang = Math.atan2(far, 0) - Math.atan2(uy, ux);
-  const co = Math.cos(ang), si = Math.sin(ang);
-  const I = fs[1], Pk = fs[4];
-  const sc = Math.hypot(Pk.hx - I.hx, Pk.hy - I.hy) / span * 1.1;
-  const kx = (a.x + b.x) / 2, ky = (a.y + b.y) / 2;
-  const midX = (I.hx + Pk.hx) / 2, midY = (I.hy + Pk.hy) / 2;
-  const offX = clampN((pc.x - s.def) * 700, -170, 170), offY = clampN((pc.y - 0.5) * 700, -220, 220);
-  const ro = regionOrigin(p);
-  const rx = [], ry = [];
-  let mx = 0;
-  for (let k = 0; k < 5; k++) {
-    const dx = h[TIP[k]].x - kx, dy = h[TIP[k]].y - ky;
-    rx[k] = (dx * co - dy * si) * sc; ry[k] = (dx * si + dy * co) * sc; mx += rx[k];
-  }
-  mx /= 5;
-  for (let k = 0; k < 5; k++) {
-    const tx = clampN(midX + (rx[k] - mx) * 0.35 + offX, ro.x + 25, ro.x + REG_W - 25);
-    const ty = clampN(midY + ry[k] + offY, ro.y + 25, ro.y + REG_H - 25);
-    if (!c.init) { c.tx[k] = tx; c.ty[k] = ty; } else { c.tx[k] += (tx - c.tx[k]) * 0.5; c.ty[k] += (ty - c.ty[k]) * 0.5; }
-    const F = fs[k];
-    if (F.locked || F.drag || morph) { F.cam = false; continue; }
-    F.cam = true; F.tx = c.tx[k]; F.ty = c.ty[k];
-  }
-  c.init = true;
-  // Pinch gesture: thumb tip meets index tip → grab the nearest strand; open → drop it
-  const pd = Math.hypot(h[4].x - h[8].x, h[4].y - h[8].y) / span;
-  const mxw = (c.tx[0] + c.tx[1]) / 2, myw = (c.ty[0] + c.ty[1]) / 2;
-  if (!c.pinching && pd < 0.3) {
-    c.pinching = true;
-    if (!morph) {
-      const pi = nearestFreeParticle(mxw, myw, 80, [fs[0], fs[1]]);
-      if (pi >= 0) c.pinch = startPinch(pi, { x: mxw, y: myw });
-    }
-  } else if (c.pinching && pd > 0.5) {
-    c.pinching = false;
-    if (c.pinch && pinches.includes(c.pinch)) dropPinch(c.pinch, { x: c.pinch.tx, y: c.pinch.ty }, [fs[0], fs[1]]);
-    c.pinch = null;
-  }
-  if (c.pinch) {
-    if (!pinches.includes(c.pinch)) c.pinch = null;
-    else { c.pinch.tx = mxw; c.pinch.ty = myw; }
-  }
-  c.pinchPt = c.pinching ? { x: mxw, y: myw } : null;
-}
-function drawCamPreview(hands, slots) {
-  const r = camCanvas.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1);
-  if (camCanvas.width !== Math.round(r.width * d)) { camCanvas.width = Math.round(r.width * d); camCanvas.height = Math.round(r.height * d); }
-  const W = camCanvas.width, Hh = camCanvas.height;
-  camCtx.clearRect(0, 0, W, Hh);
-  const col = new Map(slots.map(s => [s.it.h, s.p === 1 ? '#a9adff' : '#6fe8dc']));
-  for (const h of hands) {
-    const X = q => q.x / cam.A * W, Y = q => q.y * Hh;
-    camCtx.strokeStyle = col.get(h) || 'rgba(255,255,255,0.4)'; camCtx.lineWidth = 2 * d;
-    camCtx.beginPath();
-    for (const [i, j] of BONES) { camCtx.moveTo(X(h[i]), Y(h[i])); camCtx.lineTo(X(h[j]), Y(h[j])); }
-    camCtx.stroke();
-    camCtx.fillStyle = '#ffd65a';
-    for (const t of TIP) { camCtx.beginPath(); camCtx.arc(X(h[t]), Y(h[t]), 3.5 * d, 0, TAU); camCtx.fill(); }
-  }
-  $('camInfo').textContent = `${hands.length} hand${hands.length === 1 ? '' : 's'} · ${Math.round(cam.fps)} fps`;
-}
-function drawCamOverlay() {
-  if (!cam.on) return;
-  for (const c of cam.ctl.values()) {
-    if (!c.pinchPt) continue;
-    ctx.strokeStyle = c.pinch ? 'rgba(255,214,90,0.95)' : 'rgba(90,220,255,0.8)'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.arc(c.pinchPt.x, c.pinchPt.y, 18, 0, TAU); ctx.stroke();
+      : n === 'NotReadableError' ? 'Your camera is busy in another app. Close it there and try again.'
+      : n === 'NoApi' ? 'This browser or page can’t reach a camera. Open the file directly in Chrome, Edge, Safari or Firefox.'
+      : `Couldn’t start hand tracking (${(err && err.message) || err}). The first run needs an internet connection.`;
+    st.append(msg, document.createElement('br'));
+    const b = document.createElement('button'); b.className = 'link'; b.textContent = 'Watch a preview with demo hands instead';
+    b.onclick = () => { S.demo = true; S.fx.auto = true; S.vw = 1280; S.vh = 720; enterApp(); };
+    st.append(b);
+    btn.disabled = false;
   }
 }
-$('camBtn').addEventListener('click', () => cam.on ? stopCam() : startCam());
-$('camTarget').addEventListener('change', e => {
-  cam.target = e.target.value;
-  for (const c of cam.ctl.values()) releaseHand(c);
-  cam.ctl.clear();
-});
-
-/* =====================================================================
-   REAL STRING GUIDE
-   ===================================================================== */
-const GUIDE = [
-  { id: 'start', name: 'Getting started', sub: 'String, terms, tips', html: `
-    <h3>Getting started</h3>
-    <div class="chips"><span>Everyone</span><span>2 minutes</span></div>
-    <p>You need one loop of string about <b>1.5–2 m (5–6 ft)</b> around. Smooth, slightly stiff cord (nylon or a thick knitting yarn) works best. Tie the ends with a square knot, or melt nylon ends together, so the knot doesn't snag.</p>
-    <h4>The words every instruction uses</h4>
-    <dl>
-      <dt>Near / far</dt><dd>The string closest to you is <i>near</i>; the one away from you is <i>far</i>. With palms facing, the thumb side is near and the little-finger side is far.</dd>
-      <dt>Palm string</dt><dd>A string running across the inside of your hand.</dd>
-      <dt>Position 1</dt><dd>The loop on both thumbs and both little fingers, hands apart and palms facing.</dd>
-      <dt>Pick up from below</dt><dd>Slide the finger under the string and lift it up, then <i>return</i> (bring the finger back to its spot).</dd>
-      <dt>Release</dt><dd>Let a loop slip off the named finger(s).</dd>
-      <dt>Navajo</dt><dd>When a finger has two loops, lift the lower loop over the upper one and off the finger.</dd>
-    </dl>
-    <div class="tip">Keep gentle tension the whole time — most figures collapse if the string goes slack. Every figure here can also be tried in the simulator: press <b>Show in simulator</b>, or switch on <b>📷 Use my real hands</b> and play along on screen.</div>` },
-  { id: 'openA', name: 'Opening A', sub: '1 person · basic', sim: 'openA', html: `
-    <h3>Opening A</h3>
-    <div class="chips"><span>1 person</span><span>Basic</span><span>Start of most figures</span></div>
-    <p>The most common starting position in the world of string figures — dozens of figures begin here.</p>
-    <ol>
-      <li>Make <b class="fig">Position 1</b>: loop on both thumbs and both little fingers, hands apart, palms facing. One string runs thumb to thumb (near), one pinky to pinky (far), and one crosses each palm.</li>
-      <li>With your <b>right index</b>, pick up the <b>left palm string</b> from below and return.</li>
-      <li>With your <b>left index</b>, reach between the strings of the right index loop and pick up the <b>right palm string</b> from below. Return.</li>
-      <li>Spread your hands. That's <b class="fig">Opening A</b>: near string, far string, and two index loops crossing in the middle.</li>
-    </ol>` },
-  { id: 'cradle', name: "Cat's Cradle", sub: '2 people · classic game', sim: 'guided', html: `
-    <h3>Cat's Cradle (two-player game)</h3>
-    <div class="chips"><span>2 people</span><span>Easy</span><span>Take turns</span></div>
-    <p>Players take turns lifting the figure off each other's hands, making a new one each time. Most moves are a <b>pinch</b> (thumb and index of each hand grab the two X's where strings cross), a <b>pull out</b>, and a <b>scoop</b> over or under the straight side strings and up through the middle.</p>
-    <ol>
-      <li><b class="fig">The Cradle</b> (Player 1): drape the loop over the backs of both hands, then wrap it once more around each palm. With the right middle finger pick up the left palm string; with the left middle finger pick up the right palm string. Pull apart.</li>
-      <li><b class="fig">Soldier's Bed</b> (Player 2): pinch the two X's, pull them out past the sides, go <b>around and under</b> the outside straight strings, and push up through the middle. Spread thumbs and index fingers as Player 1 lets go.</li>
-      <li><b class="fig">Candles</b> (Player 1): pinch the X's, pull them out, go <b>over</b> the outside strings and down into the middle, then up. Spread.</li>
-      <li><b class="fig">Manger</b> (Player 2): hook your right little finger around the left inner string and your left little finger around the right inner string, and pull them apart. Dip thumbs and index fingers down into the two side triangles, swing under, and come up through the centre.</li>
-      <li><b class="fig">Diamonds</b> (Player 1): pinch the X's, pull out over the side strings, and push down into the centre and back up. Spread.</li>
-      <li><b class="fig">Cat's Eye</b> (Player 2): pinch the X's, pull out, go under the outside strings and up through the middle.</li>
-      <li><b class="fig">Fish in a Dish</b> (Player 1): put thumbs and index fingers down into the two triangles beside the eye, then scoop up through the centre.</li>
-    </ol>
-    <div class="tip">Names and exact moves vary from place to place. If a move collapses the string, try swapping "over" and "under" for that step — and if you finish on the Fish, keep going and invent your own.</div>` },
-  { id: 'ladder', name: "Jacob's Ladder", sub: '1 person · show-off', sim: 'ladder', html: `
-    <h3>Jacob's Ladder</h3>
-    <div class="chips"><span>1 person</span><span>Medium</span><span>Also called Osage Diamonds</span></div>
-    <p>The classic "wow" figure: a ladder of diamonds between your hands. Take it slowly the first time — step 9 is the one people get wrong.</p>
-    <ol>
-      <li>Make <b class="fig">Opening A</b>.</li>
-      <li><b>Release</b> your thumbs.</li>
-      <li>Thumbs go <b>under</b> all the strings and pick up the <b>far little-finger string</b> from below. Return.</li>
-      <li>Thumbs go <b>over</b> the near index string and pick up the <b>far index string</b> from below. Return.</li>
-      <li><b>Release</b> your little fingers.</li>
-      <li>Little fingers go <b>over</b> the near index string and pick up the <b>far thumb string</b> from below. Return.</li>
-      <li><b>Release</b> your thumbs.</li>
-      <li>Thumbs go <b>over</b> the index loops and pick up the <b>near little-finger string</b> from below. Return.</li>
-      <li>Thumbs pick up the <b>near index string</b> (now each thumb has two loops). <b>Navajo</b> the thumbs: lift the lower thumb loop over the upper one and off.</li>
-      <li>Put each <b>index finger down</b> into the small triangle next to the thumb.</li>
-      <li><b>Release</b> the little fingers while turning your palms away from you and spreading thumbs and index fingers. The ladder appears!</li>
-    </ol>
-    <div class="tip">If you get a tangle at the end, check step 9: the near index string goes onto the thumb, and only the <i>lower</i> thumb loop comes off.</div>` },
-  { id: 'cam', name: 'Play with the webcam', sub: 'Your hands on screen', html: `
-    <h3>Play with your hands on screen</h3>
-    <div class="chips"><span>Webcam</span><span>1 or 2 people</span></div>
-    <ol>
-      <li>Press <b>📷 Use my real hands</b> and allow the camera. The first time, a small tracking model downloads (about 8 MB), so you need to be online.</li>
-      <li>Hold both hands up, <b>palms toward the camera</b> and fingers spread, about a forearm's length away. The simulator shows hands from above, so your row of fingertips becomes the column of pegs: index nearest the middle of the screen, pinky farthest. Spread or squeeze your fingers to spread or squeeze the pegs, and move your hands to move them on screen.</li>
-      <li><b>Pinch</b> thumb and index together near a strand to grab it, move it over another fingertip, and <b>open</b> to loop it on. In Guided mode, drop it in the glowing ring to make the move.</li>
-      <li>Two people? Choose <b>Two people</b>: whoever is on the left of the camera is Player 1, the right is Player 2.</li>
-    </ol>
-    <div class="tip">Pinned fingers (🔒) ignore your real hands, so you can lock a hand in place and work with the other. Hand tracking runs entirely in your browser; no video leaves your device.</div>` }
-];
-const gNav = $('gNav'), gBody = $('gBody'), gModal = $('guideModal');
-let gCur = 'start', gLastFocus = null;
-function renderGuide() {
-  gNav.innerHTML = GUIDE.map(g => `<button data-g="${g.id}" class="${g.id === gCur ? 'on' : ''}">${g.name}<small>${g.sub}</small></button>`).join('');
-  const g = GUIDE.find(x => x.id === gCur);
-  let acts = '';
-  if (g.sim === 'guided') acts = `<button class="btn primary" data-act="guided">Practise in Guided mode</button>`;
-  else if (g.sim) acts = `<button class="btn primary" data-act="sim" data-f="${g.sim}">Show in simulator</button>`;
-  acts += cam.on ? '' : `<button class="btn" data-act="cam">📷 Use my real hands</button>`;
-  gBody.innerHTML = g.html + `<div class="acts">${acts}</div>`;
-  gBody.scrollTop = 0;
+function trackTick(now) {
+  if (S.demo) { const t = now / 1000; rawHands = [synthHand('L', t), synthHand('R', t)]; return; }
+  if (!landmarker || video.readyState < 2 || video.currentTime === lastVT) return;
+  lastVT = video.currentTime;
+  try {
+    const res = landmarker.detectForVideo(video, now);
+    rawHands = (res.landmarks || []).map(lm => lm.map(q => ({ x: 1 - q.x, y: q.y })));
+  } catch (_) {}
 }
-function openGuide(id) { if (id) gCur = id; gLastFocus = document.activeElement; renderGuide(); gModal.hidden = false; $('gClose').focus(); }
-function closeGuide() { gModal.hidden = true; if (gLastFocus && gLastFocus.focus) gLastFocus.focus(); }
-gNav.addEventListener('click', e => { const b = e.target.closest('button[data-g]'); if (b) { gCur = b.dataset.g; renderGuide(); } });
-gBody.addEventListener('click', e => {
-  const b = e.target.closest('button[data-act]'); if (!b) return;
-  if (b.dataset.act === 'sim') {
-    closeGuide();
-    if (mode === 'guided' && !STEPS.some(st => st.form === b.dataset.f)) mode = 'free';
-    morphTo(b.dataset.f);
-  } else if (b.dataset.act === 'guided') {
-    closeGuide(); mode = 'guided'; guided.step = 0; morphTo(STEPS[0].form);
-  } else if (b.dataset.act === 'cam') { closeGuide(); startCam(); }
-});
-$('guideBtn').addEventListener('click', () => openGuide());
-$('gClose').addEventListener('click', closeGuide);
-gModal.addEventListener('click', e => { if (e.target === gModal) closeGuide(); });
-
-/* =====================================================================
-   AR STRING MODE — glowing string figures drawn on your real fingers
-   ===================================================================== */
-// Anchors are hand landmarks: 'L8' = index tip of the hand on the left of the
-// (mirrored) picture. {g:[u,v]} is a crossing point placed in the figure's frame:
-// u 0→1 from the left hand to the right, v 0 at the frame's bottom anchors, 1 at its top.
-const AR_FIGS = [
-  { name: 'Opening A', sub: 'Where almost every figure begins',
-    path: ['L4', 'R4', { a: 'L8', z: 0.95 }, 'R20', 'L20', { a: 'R8', z: 0.05 }] },
-  { name: "Cat's Whiskers", sub: 'Ten strings radiating through the middle',
-    path: ['L4', 'R20', 'R16', 'L8', 'L12', 'R12', 'R8', 'L16', 'L20', 'R4'] },
-  { name: "Jacob's Ladder", sub: 'Osage Diamonds — the classic show-off',
-    frame: ['L4', 'R4', 'L8', 'R8'],
-    path: ['L4', 'R4', { g: [0.8, 0.85], z: 0.8 }, { g: [0.6, 0.15], z: 0.8 }, { g: [0.4, 0.85], z: 0.8 }, { g: [0.2, 0.15], z: 0.8 }, 'L8',
-           'R8', { g: [0.8, 0.15], z: 0.2 }, { g: [0.6, 0.85], z: 0.2 }, { g: [0.4, 0.15], z: 0.2 }, { g: [0.2, 0.85], z: 0.2 }] },
-  { name: 'Eiffel Tower', sub: 'Jacob\'s Ladder, stretched to the sky',
-    frame: ['L0', 'R0', 'L8', 'R8'],
-    path: ['L0', { g: [0.4, 0.28], z: 0.3 }, { g: [0.47, 0.78], z: 0.3 }, { g: [0.5, 1.45], z: 0.5 }, { g: [0.53, 0.78], z: 0.3 }, { g: [0.6, 0.28], z: 0.3 },
-           'R0', { a: 'R4', z: 0.8 }, { a: 'L4', z: 0.8 }, { a: 'L8', z: 0.8 }, { a: 'R8', z: 0.8 }, 'R0'] },
-  { name: "Witch's Broom", sub: "Also called Turkey's Foot",
-    frame: ['L4', 'R4', 'L8', 'R8'],
-    path: ['L4', { g: [0.42, 0.45], z: 0.9 }, 'R20', { g: [0.44, 0.5], z: 0.1 }, 'R16', { g: [0.43, 0.55], z: 0.9 }, 'R12',
-           { g: [0.45, 0.5], z: 0.1 }, 'R8', { g: [0.42, 0.55], z: 0.9 }, 'L8'] },
-  { name: 'Star', sub: 'One loop, five points',
-    frame: ['L4', 'R4', 'L8', 'R8'],
-    path: [{ g: [0.5, 1.75], z: 0.5 }, { a: 'L4', z: 0.9 }, { a: 'R8', z: 0.1 }, { a: 'L8', z: 0.9 }, { a: 'R4', z: 0.1 }] },
-  { name: 'Inuit Net', sub: 'A woven lattice across all ten fingers',
-    path: ['L4', 'R8', 'L12', 'R16', 'L20', 'R20', 'L16', 'R12', 'L8', 'R4'] },
-  { name: "Cat's Eye", sub: 'A diamond eye between two triangles',
-    frame: ['L4', 'R4', 'L8', 'R8'],
-    path: ['L4', 'R4', { g: [0.5, 0.8], z: 0.9 }, 'L4', 'L8', 'R8', { g: [0.5, 0.2], z: 0.1 }, 'L8'] }
-];
-const AR_THEMES = {
-  neon:    { name: 'Neon',    h0: 175, h1: 320, s: 100, l: 62 },
-  rainbow: { name: 'Rainbow', rainbow: true, s: 95, l: 62 },
-  fire:    { name: 'Fire',    h0: 8, h1: 48, s: 100, l: 58 },
-  aurora:  { name: 'Aurora',  h0: 120, h1: 200, s: 90, l: 60 },
-  gold:    { name: 'Gold',    h0: 38, h1: 52, s: 95, l: 62 }
-};
-const AN = 200;                     // string particles in AR mode
-const ar = {
-  on: false, demo: false, fig: 0, theme: 'neon', W: 0, H: 0, dpr: 1, vw: 1280, vh: 720,
-  opts: { trails: true, sparks: true, skeleton: true, auto: false },
-  sm: { L: null, R: null }, seen: { L: -1e9, R: -1e9 }, raw: null,
-  px: new Float32Array(AN), py: new Float32Array(AN), ox: new Float32Array(AN), oy: new Float32Array(AN), pz: new Float32Array(AN),
-  seg: new Int16Array(AN), frac: new Float32Array(AN), wps: [], pinIdx: [], rest: 4,
-  morph: 1, fx: new Float32Array(AN), fy: new Float32Array(AN), snap: 0, sparks: [], fist: { L: 0, R: 0 }, cool: 0,
-  titleT: 0, autoT: 0, lastT: 0, started: false
-};
-const arEl = $('ar'), arCanvas = $('arCanvas'), arCtx = arCanvas.getContext('2d');
-const trailCanvas = document.createElement('canvas'), trailCtx = trailCanvas.getContext('2d');
-
-function arResize() {
-  ar.dpr = Math.min(2, window.devicePixelRatio || 1);
-  ar.W = window.innerWidth; ar.H = window.innerHeight;
-  for (const c of [arCanvas, trailCanvas]) { c.width = Math.round(ar.W * ar.dpr); c.height = Math.round(ar.H * ar.dpr); }
-}
-window.addEventListener('resize', () => { if (ar.on) arResize(); });
-
-// normalized (mirrored) landmark → screen px, with the picture cover-fitted
-function n2c(p) {
-  // camera: fill the screen (cover); demo hands: fit the whole scene (contain) so nothing is cut off on phones
-  const sc = ar.demo ? Math.min(ar.W / ar.vw, ar.H / ar.vh) * 1.15 : Math.max(ar.W / ar.vw, ar.H / ar.vh), dw = ar.vw * sc, dh = ar.vh * sc;
-  return { x: (ar.W - dw) / 2 + p.x * dw, y: (ar.H - dh) / 2 + p.y * dh };
-}
-/* Animated demo hands (used when there is no camera, and as a ghost guide) */
+/* Animated stand-in hands for the preview (and the automated tests) */
 function synthHand(side, t) {
-  const dir = side === 'L' ? 1 : -1;                     // thumb points toward the centre
-  const sep = 250 + 55 * Math.sin(t * 0.55);
+  const dir = side === 'L' ? 1 : -1;
+  const sep = 250 + 60 * Math.sin(t * 0.55);
   const cx = 640 - dir * sep + 18 * Math.sin(t * 0.9 + (side === 'L' ? 0 : 2));
-  const cy = 560 + 14 * Math.sin(t * 0.7 + (side === 'L' ? 1 : 0));
+  const cy = 560 + 16 * Math.sin(t * 0.7 + (side === 'L' ? 1 : 0));
   const spread = 1 + 0.35 * Math.sin(t * 0.8 + (side === 'L' ? 0.5 : 1.8));
-  const rot = 0.08 * Math.sin(t * 0.6 + (side === 'L' ? 0 : 1.3)) * dir;
+  const rot = 0.1 * Math.sin(t * 0.6 + (side === 'L' ? 0 : 1.3)) * dir;
   const P = [];
-  P[0] = [0, 0];
-  P[1] = [dir * 40, -40]; P[2] = [dir * 78, -72]; P[3] = [dir * 104, -98]; P[4] = [dir * (124 + 14 * spread), -118];
+  P[0] = [0, 0]; P[1] = [dir * 40, -40]; P[2] = [dir * 78, -72]; P[3] = [dir * 104, -98]; P[4] = [dir * (124 + 14 * spread), -118];
   const kn = [[dir * 44, -150], [dir * 14, -160], [-dir * 16, -152], [-dir * 42, -136]];
   const tipD = [[dir * 14, -108], [0, -122], [-dir * 14, -110], [-dir * 28, -90]];
   for (let f = 0; f < 4; f++) {
@@ -2028,159 +304,371 @@ function synthHand(side, t) {
   const c = Math.cos(rot), s = Math.sin(rot);
   return P.map(([x, y]) => ({ x: (cx + x * c - y * s) / 1280, y: (cy + x * s + y * c) / 720 }));
 }
-function arHandsNow(now) {
-  if (ar.demo) { const t = now / 1000; return { L: synthHand('L', t), R: synthHand('R', t), demo: true }; }
-  const out = {};
-  const raw = ar.raw || [];
+
+/* Assign detections to left/right, smooth them, and never lose the string:
+   a missing hand keeps its last pose, then becomes a mirror of the other hand. */
+function updateHands(now) {
   const palmX = h => (h[0].x + h[5].x + h[17].x) / 3;
-  const list = raw.slice().sort((a, b) => palmX(a) - palmX(b));
-  if (list.length >= 2) { out.L = list[0]; out.R = list[list.length - 1]; }
-  else if (list.length === 1) { if (palmX(list[0]) < 0.5) out.L = list[0]; else out.R = list[0]; }
-  return out;
-}
-function arUpdateHands(now) {
-  const h = arHandsNow(now);
+  const list = rawHands.slice().sort((a, b) => palmX(a) - palmX(b));
+  const got = {};
+  if (list.length >= 2) { got.L = list[0]; got.R = list[list.length - 1]; }
+  else if (list.length === 1) {
+    const h = list[0], w = n2c(h[0]);
+    const dL = hands.L.pts && hands.L.real ? Math.abs(w.x - hands.L.pts[0].x) : 1e9;
+    const dR = hands.R.pts && hands.R.real ? Math.abs(w.x - hands.R.pts[0].x) : 1e9;
+    if (dL < 1e9 || dR < 1e9) got[dL <= dR ? 'L' : 'R'] = h; else got[palmX(h) < 0.5 ? 'L' : 'R'] = h;
+  }
   for (const side of ['L', 'R']) {
-    const src = h[side];
+    const H = hands[side], src = got[side];
     if (src) {
       const pts = src.map(n2c);
-      if (!ar.sm[side] || h.demo) ar.sm[side] = pts;
-      else ar.sm[side] = ar.sm[side].map((q, i) => ({ x: q.x + (pts[i].x - q.x) * 0.6, y: q.y + (pts[i].y - q.y) * 0.6 }));
-      ar.seen[side] = now;
-    } else if (!ar.sm[side]) {
-      // ghost pose until a real hand shows up
-      ar.sm[side] = synthHand(side, now / 1000).map(n2c);
+      if (!H.pts) { H.pts = pts; H.prev = pts; }
+      else {
+        let mv = 0; for (const i of [0, 8, 20]) mv += Math.hypot(pts[i].x - H.pts[i].x, pts[i].y - H.pts[i].y);
+        const a = clamp(0.35 + mv * 0.012, 0.35, 0.9);          // fast moves → less smoothing (less lag)
+        H.prev = H.pts;
+        H.pts = H.pts.map((q, i) => ({ x: lerp(q.x, pts[i].x, a), y: lerp(q.y, pts[i].y, a) }));
+        H.vel = mv / 3;
+      }
+      H.seen = now; H.real = true;
+    } else { H.real = false; H.vel *= 0.9; }
+  }
+  // Fallbacks so the loop always has ten fingertips to hang on
+  for (const side of ['L', 'R']) {
+    const H = hands[side], O = hands[side === 'L' ? 'R' : 'L'];
+    if (!H.real && O.pts && O.real && (now - H.seen > 450 || !H.pts)) {
+      const mir = O.pts.map(p => ({ x: S.W - p.x, y: p.y }));
+      H.pts = H.pts ? H.pts.map((q, i) => ({ x: lerp(q.x, mir[i].x, 0.12), y: lerp(q.y, mir[i].y, 0.12) })) : mir;
     }
   }
-  ar.ghost = !ar.demo && (now - ar.seen.L > 600 || now - ar.seen.R > 600);
-  if (ar.ghost) {
-    const t = now / 1000;
-    for (const side of ['L', 'R']) if (now - ar.seen[side] > 1500) {
-      const g = synthHand(side, t).map(n2c);
-      ar.sm[side] = ar.sm[side].map((q, i) => ({ x: q.x + (g[i].x - q.x) * 0.05, y: q.y + (g[i].y - q.y) * 0.05 }));
-    }
-  }
+  S.anyReal = hands.L.real || hands.R.real;
+  S.bothReal = hands.L.real && hands.R.real;
 }
-function arAnchor(code) { return ar.sm[code[0]][+code.slice(1)]; }
-function arWaypoints() {
-  const F = AR_FIGS[ar.fig], fr = F.frame || ['L4', 'R4', 'L8', 'R8'];
-  const [bl, br, tl, tr] = fr.map(arAnchor);
+
+/* =====================================================================
+   GESTURES
+   ===================================================================== */
+const ext = (h, tip, pip) => Math.hypot(h[tip].x - h[0].x, h[tip].y - h[0].y) > Math.hypot(h[pip].x - h[0].x, h[pip].y - h[0].y) * 1.12;
+const palmSize = h => Math.hypot(h[9].x - h[0].x, h[9].y - h[0].y) || 1;
+const palmC = h => { let x = 0, y = 0; for (const i of [0, 5, 9, 13, 17]) { x += h[i].x; y += h[i].y; } return { x: x / 5, y: y / 5 }; };
+function poseOf(h) {
+  const I = ext(h, 8, 6), M = ext(h, 12, 10), R = ext(h, 16, 14), P = ext(h, 20, 18);
+  if (!I && !M && !R && !P) return 'fist';
+  if (I && M && !R && !P) return 'peace';
+  return 'open';
+}
+let clapCool = 0, chargeWasOn = false;
+function gestures(now) {
+  if (S.demo) return;
+  for (const side of ['L', 'R']) {
+    const H = hands[side];
+    if (!H.real) { H.hold = {}; H.pinch = false; continue; }
+    const h = H.pts, pose = poseOf(h);
+    for (const g of ['fist', 'peace']) {
+      if (pose === g) {
+        if (!H.hold[g]) H.hold[g] = now;
+        else if (H.hold[g] > 0 && now - H.hold[g] > 520) {
+          H.hold[g] = -1;
+          if (g === 'fist') setFigure(S.fig + 1, now); else setStyle(S.style + 1);
+        }
+      } else H.hold[g] = 0;
+    }
+    H.pinch = Math.hypot(h[4].x - h[8].x, h[4].y - h[8].y) < palmSize(h) * (H.pinch ? 0.42 : 0.28);
+    // flick a fingertip fast → pluck a note
+    if (H.prev && now - H.lastPluck > 140) {
+      for (const tp of [8, 12, 16, 20]) {
+        const sp = Math.hypot(h[tp].x - H.prev[tp].x, h[tp].y - H.prev[tp].y);
+        if (sp > Math.max(28, palmSize(h) * 0.35)) {
+          H.lastPluck = now;
+          pluck(noteFor(h[tp].y), 0.35);
+          for (let k = 0; k < 10; k++) spark(h[tp].x, h[tp].y, (Math.random() - 0.5) * 5, (Math.random() - 0.5) * 5, 30, 2, null);
+          break;
+        }
+      }
+    }
+  }
+  // Clap: palms meet
+  if (S.bothReal && now > clapCool) {
+    const a = palmC(hands.L.pts), b = palmC(hands.R.pts);
+    if (Math.hypot(a.x - b.x, a.y - b.y) < (palmSize(hands.L.pts) + palmSize(hands.R.pts)) * 0.62) {
+      clapCool = now + 900;
+      shockwave((a.x + b.x) / 2, (a.y + b.y) / 2, 1.2); S.hueShift += 70;
+      chord([0, 4, 7, 12], 0.5);
+      toast('💥 Clap!');
+    }
+  }
+  // Charge: pinch on both hands builds energy; letting go releases a supernova
+  const charging = S.bothReal && hands.L.pinch && hands.R.pinch;
+  if (charging) { S.charge = Math.min(1, S.charge + 1 / 90); if (Math.random() < S.charge * 0.6) crackle(); }
+  else if (chargeWasOn && S.charge > 0.25) supernova();
+  else S.charge = Math.max(0, S.charge - 0.03);
+  chargeWasOn = charging;
+}
+function holdProgress(now) {
+  let best = null;
+  for (const side of ['L', 'R']) {
+    const H = hands[side]; if (!H.real) continue;
+    for (const g of ['fist', 'peace']) if (H.hold[g] > 0) best = { side, g, k: Math.min(1, (now - H.hold[g]) / 520) };
+  }
+  return best;
+}
+
+/* =====================================================================
+   STRING PHYSICS — pinned to fingertips, elastic length, never drops off
+   ===================================================================== */
+function anchor(code) { return hands[code[0]].pts[+code.slice(1)]; }
+function waypoints() {
+  const F = FIGS[S.fig], [bl, br, tl, tr2] = (F.frame || ['L4', 'R4', 'L8', 'R8']).map(anchor);
   return F.path.map((e, k) => {
     const o = typeof e === 'string' ? { a: e } : e;
     const z = o.z ?? (k % 2 ? 0.3 : 0.7);
-    if (o.a) { const p = arAnchor(o.a); return { x: p.x, y: p.y, pin: true, z, code: o.a }; }
+    if (o.a) { const p = anchor(o.a); return { x: p.x, y: p.y, pin: true, z, code: o.a }; }
     const [u, v] = o.g;
-    const bx = bl.x + (br.x - bl.x) * u, by = bl.y + (br.y - bl.y) * u;
-    const tx = tl.x + (tr.x - tl.x) * u, ty = tl.y + (tr.y - tl.y) * u;
-    return { x: bx + (tx - bx) * v, y: by + (ty - by) * v, pin: false, z };
+    const bx = lerp(bl.x, br.x, u), by = lerp(bl.y, br.y, u), tx = lerp(tl.x, tr2.x, u), ty = lerp(tl.y, tr2.y, u);
+    return { x: lerp(bx, tx, v), y: lerp(by, ty, v), pin: false, z };
   });
 }
-function arPathLen(W) { let L = 0; for (let k = 0; k < W.length; k++) { const a = W[k], b = W[(k + 1) % W.length]; L += Math.hypot(b.x - a.x, b.y - a.y); } return L; }
-/* Distribute the loop's particles over the figure's route and start a morph */
-function arSetFigure(i, now) {
-  ar.fig = ((i % AR_FIGS.length) + AR_FIGS.length) % AR_FIGS.length;
-  const W = arWaypoints(), m = W.length;
+const pathLen = W => { let L = 0; for (let k = 0; k < W.length; k++) { const a = W[k], b = W[(k + 1) % W.length]; L += Math.hypot(b.x - a.x, b.y - a.y); } return L; };
+function target(i, W) {
+  const k = S.seg[i], a = W[k], b = W[(k + 1) % W.length], f = S.frac[i];
+  return { x: lerp(a.x, b.x, f), y: lerp(a.y, b.y, f), z: lerp(a.z, b.z, f) };
+}
+function setFigure(i, now = performance.now()) {
+  S.fig = ((i % FIGS.length) + FIGS.length) % FIGS.length;
+  $('figName').textContent = FIGS[S.fig].name;
+  $('figSub').textContent = FIGS[S.fig].sub;
+  renderChips();
+  if (!hands.L.pts || !hands.R.pts) return;
+  const W = waypoints(), m = W.length;
   const lens = W.map((a, k) => Math.max(1, Math.hypot(W[(k + 1) % m].x - a.x, W[(k + 1) % m].y - a.y)));
   const L = lens.reduce((s, x) => s + x, 0);
   const counts = lens.map(d => Math.max(4, Math.round(AN * d / L)));
   let sum = counts.reduce((s, c) => s + c, 0);
   while (sum !== AN) { let bi = 0; for (let k = 1; k < m; k++) if (counts[k] > counts[bi]) bi = k; counts[bi] += sum < AN ? 1 : -1; sum += sum < AN ? 1 : -1; }
-  let idx = 0; ar.pinIdx = [];
-  for (let k = 0; k < m; k++) {
-    ar.pinIdx.push(idx);
-    for (let s = 0; s < counts[k]; s++, idx++) { ar.seg[idx] = k; ar.frac[idx] = s / counts[k]; }
+  let idx = 0; S.pinIdx = [];
+  for (let k = 0; k < m; k++) { S.pinIdx.push(idx); for (let s = 0; s < counts[k]; s++, idx++) { S.seg[idx] = k; S.frac[idx] = s / counts[k]; } }
+  S.rest = L / AN;
+  if (S.started) { S.mfx.set(S.px); S.mfy.set(S.py); }
+  else {
+    S.started = true;
+    const cx = (hands.L.pts[9].x + hands.R.pts[9].x) / 2, cy = (hands.L.pts[9].y + hands.R.pts[9].y) / 2;
+    for (let j = 0; j < AN; j++) { const a = j / AN * TAU; S.mfx[j] = cx + Math.cos(a) * 30; S.mfy[j] = cy + Math.sin(a) * 30; }
   }
-  ar.rest = L / AN;
-  if (ar.started) { ar.fx.set(ar.px); ar.fy.set(ar.py); ar.morph = 0; }
-  else { ar.started = true; ar.morph = 0; for (let j = 0; j < AN; j++) { ar.fx[j] = ar.W / 2 + (Math.random() - 0.5) * 40; ar.fy[j] = ar.H * 0.55 + (Math.random() - 0.5) * 40; } }
-  ar.titleT = now; ar.autoT = now;
-  $('arName').textContent = AR_FIGS[ar.fig].name;
-  $('arSub').textContent = AR_FIGS[ar.fig].sub;
-  [...$('arDots').children].forEach((d, j) => d.classList.toggle('on', j === ar.fig));
-  const ne = $('arName').parentElement; ne.classList.remove('pop'); void ne.offsetWidth; ne.classList.add('pop');
+  S.morph = 0; S.figT = now; S.autoT = now;
+  const t = $('title'); t.classList.remove('pop'); void t.offsetWidth; t.classList.add('pop');
+  if (S.running) { arpeggio(); for (let k = 0; k < 40; k++) { const j = (Math.random() * AN) | 0; spark(S.px[j], S.py[j], (Math.random() - 0.5) * 4, (Math.random() - 0.5) * 4, 40, 2, null); } }
 }
-function arTarget(i, W) {
-  const k = ar.seg[i], a = W[k], b = W[(k + 1) % W.length], f = ar.frac[i];
-  return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f, z: a.z + (b.z - a.z) * f };
+function setStyle(i) {
+  S.style = ((i % STYLES.length) + STYLES.length) % STYLES.length;
+  if (S.running) { chime(); toast(`${STYLES[S.style].icon} ${STYLES[S.style].name}`); }
+  renderChips();
 }
-function arSpark(x, y, vx, vy, life, size, hue) { if (ar.sparks.length < 700) ar.sparks.push({ x, y, vx, vy, life, max: life, size, hue }); }
-function arPhysics(W, now) {
-  const { px, py, ox, oy, pz } = ar;
-  if (ar.morph < 1) {
-    ar.morph = Math.min(1, ar.morph + 1 / 48);
-    const e = ar.morph < 0.5 ? 4 * ar.morph ** 3 : 1 - Math.pow(-2 * ar.morph + 2, 3) / 2;
+function physics(W, now) {
+  const { px, py, ox, oy, pz } = S;
+  if (S.morph < 1) {
+    S.morph = Math.min(1, S.morph + 1 / 40);
+    const e = S.morph < 0.5 ? 4 * S.morph ** 3 : 1 - Math.pow(-2 * S.morph + 2, 3) / 2;
     for (let i = 0; i < AN; i++) {
-      const T = arTarget(i, W);
-      const wob = Math.sin(i * 0.31 + now / 160) * 14 * Math.sin(Math.PI * ar.morph);
-      px[i] = ar.fx[i] + (T.x - ar.fx[i]) * e; py[i] = ar.fy[i] + (T.y - ar.fy[i]) * e + wob;
+      const T = target(i, W), w = Math.sin(i * 0.35 + now / 150) * 16 * Math.sin(Math.PI * S.morph);
+      px[i] = lerp(S.mfx[i], T.x, e) + w * 0.4; py[i] = lerp(S.mfy[i], T.y, e) + w;
       pz[i] = T.z; ox[i] = px[i]; oy[i] = py[i];
     }
-    ar.rest = arPathLen(W) / AN;
+    S.rest = pathLen(W) / AN;
     return;
   }
-  const snapped = ar.snap > now;
-  // string length slowly follows the hands; a sudden yank snaps it
-  const want = arPathLen(W) / AN;
-  if (!snapped && want / ar.rest > 1.6 && ar.cool < now) {
-    ar.snap = now + 700; ar.cool = now + 1500;
-    for (let i = 0; i < AN; i += 2) {
-      const a = Math.random() * TAU, sp = 2 + Math.random() * 6;
-      arSpark(px[i], py[i], Math.cos(a) * sp, Math.sin(a) * sp - 1, 40 + Math.random() * 30, 2 + Math.random() * 2.5, null);
-      ox[i] = px[i] - (Math.random() - 0.5) * 18; oy[i] = py[i] - (Math.random() - 0.5) * 18;
-    }
-    toast('Snap! Pulling fast breaks the string — it re-forms in a moment');
-  }
-  if (!snapped && ar.snap && ar.snap <= now) { ar.snap = 0; ar.fx.set(px); ar.fy.set(py); ar.morph = 0; return; }
-  ar.rest += (want - ar.rest) * (snapped ? 0 : 0.05);
-  const rest = ar.rest, g = snapped ? 0.5 : 0.06, damp = snapped ? 0.985 : 0.93;
+  // the loop's length follows your hands (a little slack when they come together)
+  const want = pathLen(W) / AN;
+  S.rest += (want * 1.02 - S.rest) * 0.08;
+  const rest = S.rest;
   for (let i = 0; i < AN; i++) {
-    const vx = (px[i] - ox[i]) * damp, vy = (py[i] - oy[i]) * damp;
-    ox[i] = px[i]; oy[i] = py[i]; px[i] += vx; py[i] += vy + g;
-    const T = arTarget(i, W); pz[i] += (T.z - pz[i]) * 0.1;
+    let vx = (px[i] - ox[i]) * 0.93, vy = (py[i] - oy[i]) * 0.93;
+    const v = Math.hypot(vx, vy); if (v > 40) { vx *= 40 / v; vy *= 40 / v; }
+    ox[i] = px[i]; oy[i] = py[i]; px[i] += vx; py[i] += vy + 0.12;
+    pz[i] += (target(i, W).z - pz[i]) * 0.12;
   }
-  const pins = ar.pinIdx;
-  for (let it = 0; it < 10; it++) {
+  for (let it = 0; it < 12; it++) {
     for (let s = 0; s < AN; s++) {
       const i = it & 1 ? AN - 1 - s : s, j = i === AN - 1 ? 0 : i + 1;
       const dx = px[j] - px[i], dy = py[j] - py[i], d = Math.hypot(dx, dy) || 1e-6;
-      let diff = (d - rest) / d; diff *= diff > 0 ? 0.5 : 0.08;
+      let diff = (d - rest) / d; diff *= diff > 0 ? 0.5 : 0.06;
       px[i] += dx * diff; py[i] += dy * diff; px[j] -= dx * diff; py[j] -= dy * diff;
     }
-    if (!snapped) for (let k = 0; k < W.length; k++) {
-      const i = pins[k], w = W[k];
+    for (let k = 0; k < W.length; k++) {
+      const i = S.pinIdx[k], w = W[k];
       if (w.pin) { px[i] = w.x; py[i] = w.y; }
-      else { px[i] += (w.x - px[i]) * 0.35; py[i] += (w.y - py[i]) * 0.35; }
+      else { px[i] = lerp(px[i], w.x, 0.3); py[i] = lerp(py[i], w.y, 0.3); }
     }
   }
-  // sparks shed by fast-moving string
-  if (ar.opts.sparks && !snapped) for (let i = 0; i < AN; i += 3) {
-    const sp = Math.hypot(px[i] - ox[i], py[i] - oy[i]);
-    if (sp > 3.5 && Math.random() < 0.25) arSpark(px[i], py[i], (Math.random() - 0.5) * 1.5, (Math.random() - 0.5) * 1.5 - 0.4, 22 + Math.random() * 18, 1.4 + Math.random() * 1.6, null);
-  }
 }
-function arHue(i, t) {
-  const th = AR_THEMES[ar.theme];
-  if (th.rainbow) return (i / AN * 360 + t * 60) % 360;
-  return th.h0 + (th.h1 - th.h0) * (0.5 + 0.5 * Math.sin(i / AN * TAU * 2 + t * 1.6));
-}
-function arStrokeRange(c, i0, count, width, alphaMul, t, core) {
-  const th = AR_THEMES[ar.theme];
-  c.lineWidth = width; c.lineCap = 'round'; c.lineJoin = 'round';
-  for (let s = 0; s < count; s += 4) {
-    const n = Math.min(4, count - s), k0 = (i0 + s) % AN;
-    const kk = (k0 + 1) % AN;
-    const str = Math.hypot(ar.px[kk] - ar.px[k0], ar.py[kk] - ar.py[k0]) / Math.max(1e-3, ar.rest);
-    const hot = Math.min(28, Math.max(0, (str - 1.05) * 90));
-    const l = core ? Math.min(96, th.l + 26 + hot) : Math.min(90, th.l + hot);
-    c.strokeStyle = `hsla(${arHue(k0, t)},${th.s}%,${l}%,${alphaMul})`;
-    c.beginPath(); c.moveTo(ar.px[k0], ar.py[k0]);
-    for (let q = 1; q <= n; q++) { const k = (k0 + q) % AN; c.lineTo(ar.px[k], ar.py[k]); }
-    c.stroke();
-  }
-}
-function arCrossings() {
-  const { px, py, pz } = ar, out = [];
+
+/* =====================================================================
+   EFFECTS: sparks, shockwaves, supernova
+   ===================================================================== */
+function spark(x, y, vx, vy, life, size, hue, kind) { if (S.sparks.length < 900) S.sparks.push({ x, y, vx, vy, life, max: life, size, hue, kind }); }
+function shockwave(x, y, power) {
+  S.waves.push({ x, y, r: 10, power, t: 0 });
   for (let i = 0; i < AN; i++) {
+    const dx = S.px[i] - x, dy = S.py[i] - y, d = Math.hypot(dx, dy) || 1;
+    const f = power * 22 / (1 + d / 120);
+    S.ox[i] = S.px[i] - dx / d * f; S.oy[i] = S.py[i] - dy / d * f;
+  }
+  for (let k = 0; k < 60 * power; k++) { const a = Math.random() * TAU, sp = 3 + Math.random() * 9; spark(x, y, Math.cos(a) * sp, Math.sin(a) * sp, 40 + Math.random() * 30, 2.2, null); }
+}
+function crackle() {
+  const i = (Math.random() * AN) | 0;
+  spark(S.px[i], S.py[i], (Math.random() - 0.5) * 6, (Math.random() - 0.5) * 6, 18, 1.6, 200, 'bolt');
+  if (Math.random() < 0.15) zap(0.05 + S.charge * 0.1);
+}
+function supernova(p = S.charge) {
+  let cx = 0, cy = 0; for (let i = 0; i < AN; i++) { cx += S.px[i]; cy += S.py[i]; }
+  cx /= AN; cy /= AN;
+  shockwave(cx, cy, 1 + p * 2);
+  for (let i = 0; i < AN; i += 2) { const a = Math.random() * TAU; spark(S.px[i], S.py[i], Math.cos(a) * 6 * p, Math.sin(a) * 6 * p, 60, 2.6, null); }
+  S.hueShift += 120 * p; S.flash = 1;
+  boom(p);
+  toast(p > 0.8 ? '🌟 SUPERNOVA!' : '✨ Released!');
+  S.charge = 0;
+}
+
+/* =====================================================================
+   SOUND — tiny WebAudio synth: plucks, chords, theremin
+   ===================================================================== */
+const AU = { ctx: null, out: null, verb: null, th: null, dest: null };
+const PENTA = [0, 3, 5, 7, 10, 12, 15, 17, 19, 22, 24];
+function audioInit() {
+  if (AU.ctx) { if (AU.ctx.resume) AU.ctx.resume(); return; }
+  try {
+    const A = new (window.AudioContext || window.webkitAudioContext)();
+    const out = A.createGain(); out.gain.value = 0.5;
+    const comp = A.createDynamicsCompressor();
+    out.connect(comp); comp.connect(A.destination);
+    const verb = A.createConvolver();
+    const len = Math.floor(A.sampleRate * 2.4), ir = A.createBuffer(2, len, A.sampleRate);
+    for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3); }
+    verb.buffer = ir;
+    const vg = A.createGain(); vg.gain.value = 0.32; verb.connect(vg); vg.connect(comp);
+    if (A.createMediaStreamDestination) { AU.dest = A.createMediaStreamDestination(); comp.connect(AU.dest); }
+    Object.assign(AU, { ctx: A, out, verb });
+  } catch (_) {}
+}
+const hz = semi => 196 * Math.pow(2, semi / 12);
+function noteFor(y) { const k = clamp(Math.floor((1 - y / S.H) * PENTA.length), 0, PENTA.length - 1); return hz(PENTA[k]); }
+function voice(freq, vel, dur, type, delay = 0) {
+  if (!AU.ctx || !S.sound) return;
+  const A = AU.ctx, t = A.currentTime + delay;
+  const o = A.createOscillator(), g = A.createGain(), f = A.createBiquadFilter();
+  o.type = type; o.frequency.value = freq;
+  f.type = 'lowpass'; f.frequency.setValueAtTime(Math.min(18000, freq * 8), t); f.frequency.exponentialRampToValueAtTime(freq * 1.5, t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vel, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(f); f.connect(g); g.connect(AU.out); g.connect(AU.verb);
+  o.start(t); o.stop(t + dur + 0.05);
+}
+function pluck(freq, vel) { voice(freq, vel * 0.5, 1.4, 'triangle'); voice(freq * 2.005, vel * 0.12, 0.8, 'sine'); }
+function chord(semis, vel) { semis.forEach((s, k) => voice(hz(s + 12), vel * 0.25, 2.2, 'triangle', k * 0.02)); }
+function arpeggio() { [0, 7, 12, 19].forEach((s, k) => voice(hz(s + 12 + (S.fig % 5)), 0.16, 1.1, 'triangle', k * 0.07)); }
+function chime() { [24, 31].forEach((s, k) => voice(hz(s), 0.1, 1.6, 'sine', k * 0.09)); }
+function zap(v) { voice(1400 + Math.random() * 900, v, 0.08, 'sawtooth'); }
+function boom(p) {
+  if (!AU.ctx || !S.sound) return;
+  const A = AU.ctx, t = A.currentTime, o = A.createOscillator(), g = A.createGain();
+  o.type = 'sine'; o.frequency.setValueAtTime(160, t); o.frequency.exponentialRampToValueAtTime(38, t + 0.9);
+  g.gain.setValueAtTime(0.6 * (0.4 + p), t); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.1);
+  o.connect(g); g.connect(AU.out); o.start(t); o.stop(t + 1.2);
+  chord([0, 7, 12, 16, 19], 0.6 * p + 0.2);
+}
+function thereminTick() {
+  if (!AU.ctx) return;
+  const on = S.sound && S.fx.theremin && S.bothReal;
+  if (!AU.th && on) {
+    const A = AU.ctx, o1 = A.createOscillator(), o2 = A.createOscillator(), f = A.createBiquadFilter(), g = A.createGain();
+    o1.type = 'sawtooth'; o2.type = 'sine'; o2.detune.value = 7; f.type = 'lowpass'; f.Q.value = 6; g.gain.value = 0;
+    o1.connect(f); o2.connect(f); f.connect(g); g.connect(AU.out); g.connect(AU.verb); o1.start(); o2.start();
+    AU.th = { o1, o2, f, g };
+  }
+  if (!AU.th) return;
+  const A = AU.ctx, t = A.currentTime;
+  if (!on) { AU.th.g.gain.setTargetAtTime(0, t, 0.08); return; }
+  const a = palmC(hands.L.pts), b = palmC(hands.R.pts);
+  const d = clamp(Math.hypot(a.x - b.x, a.y - b.y) / S.W, 0.05, 0.9);
+  const fr = hz(PENTA[clamp(Math.round(d * 12), 0, PENTA.length - 1)] - 12);
+  AU.th.o1.frequency.setTargetAtTime(fr, t, 0.05); AU.th.o2.frequency.setTargetAtTime(fr * 2, t, 0.05);
+  AU.th.f.frequency.setTargetAtTime(300 + (1 - (a.y + b.y) / 2 / S.H) * 2800, t, 0.08);
+  const motion = clamp((hands.L.vel + hands.R.vel) / 40, 0.04, 1);
+  AU.th.g.gain.setTargetAtTime(0.05 + motion * 0.12, t, 0.1);
+}
+
+/* =====================================================================
+   RENDERING
+   ===================================================================== */
+function styleColor(k, t, lAdd = 0, alpha = 1) {
+  const st = STYLES[S.style];
+  if (!st.c) return `hsla(${(k * 120 + t * 50 + S.hueShift) % 360},95%,${62 + lAdd}%,${alpha})`;
+  const c = st.c[k % st.c.length], drift = Math.sin(t * 0.7 + k) * 10;
+  return `hsla(${(c[0] + drift + S.hueShift) % 360},${c[1]}%,${Math.min(97, c[2] + lAdd)}%,${alpha})`;
+}
+function buildPath(xs, ys, jitter) {
+  const p = new Path2D();
+  const J = () => (jitter ? (Math.random() - 0.5) * jitter : 0);
+  const X = new Float32Array(AN), Y = new Float32Array(AN);
+  for (let i = 0; i < AN; i++) { X[i] = xs[i] + J(); Y[i] = ys[i] + J(); }
+  p.moveTo((X[0] + X[1]) / 2, (Y[0] + Y[1]) / 2);
+  for (let i = 1; i <= AN; i++) { const a = i % AN, b = (i + 1) % AN; p.quadraticCurveTo(X[a], Y[a], (X[a] + X[b]) / 2, (Y[a] + Y[b]) / 2); }
+  p.closePath();
+  return p;
+}
+function strokeGrad(c, xs, ys, t, lAdd, alpha) {
+  let mnx = 1e9, mny = 1e9, mxx = -1e9, mxy = -1e9;
+  for (let i = 0; i < AN; i += 4) { mnx = Math.min(mnx, xs[i]); mxx = Math.max(mxx, xs[i]); mny = Math.min(mny, ys[i]); mxy = Math.max(mxy, ys[i]); }
+  const st = STYLES[S.style], cx = (mnx + mxx) / 2, cy = (mny + mxy) / 2;
+  let g;
+  if (!st.c && c.createConicGradient) {
+    g = c.createConicGradient(t * 0.6, cx, cy);
+    for (let k = 0; k <= 6; k++) g.addColorStop(k / 6, `hsla(${(k * 60 + S.hueShift) % 360},95%,${62 + lAdd}%,${alpha})`);
+  } else {
+    const a = t * 0.5, r = Math.max(60, (mxx - mnx + mxy - mny) / 3);
+    g = c.createLinearGradient(cx - Math.cos(a) * r, cy - Math.sin(a) * r, cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+    g.addColorStop(0, styleColor(0, t, lAdd, alpha)); g.addColorStop(0.5, styleColor(1, t, lAdd, alpha)); g.addColorStop(1, styleColor(2, t, lAdd, alpha));
+  }
+  return g;
+}
+/* Draws the whole loop in the current style into context c */
+function drawLoop(c, xs, ys, t, a, light) {
+  const st = STYLES[S.style].id, electric = st === 'electric' || FIGS[S.fig].electric;
+  const boost = S.charge * 30 + S.flash * 25;
+  c.lineCap = 'round'; c.lineJoin = 'round';
+  const P = buildPath(xs, ys, 0);
+  c.globalCompositeOperation = 'lighter';
+  if (!light) {
+    c.strokeStyle = strokeGrad(c, xs, ys, t, 0, 0.07 * a); c.lineWidth = 26 + S.charge * 20; c.stroke(P);
+    c.strokeStyle = strokeGrad(c, xs, ys, t, 5, 0.18 * a); c.lineWidth = 11; c.stroke(P);
+  }
+  if (st === 'silk') {
+    for (let k = -2; k <= 2; k++) {
+      c.save(); c.translate(k * 1.6, -k * 1.1);
+      c.strokeStyle = strokeGrad(c, xs, ys, t + k * 0.3, 10, 0.5 * a); c.lineWidth = 1.1; c.stroke(P); c.restore();
+    }
+  } else if (electric) {
+    for (let k = 0; k < (light ? 1 : 3); k++) {
+      c.strokeStyle = k ? `rgba(200,230,255,${0.5 * a})` : strokeGrad(c, xs, ys, t, 20 + boost, a);
+      c.lineWidth = k ? 1 : 2.4; c.stroke(buildPath(xs, ys, 7 + k * 4));
+    }
+  } else if (st === 'chroma') {
+    c.save(); c.translate(-2.5, 0); c.strokeStyle = `rgba(255,40,90,${0.55 * a})`; c.lineWidth = 2.5; c.stroke(P); c.restore();
+    c.save(); c.translate(2.5, 0); c.strokeStyle = `rgba(40,220,255,${0.55 * a})`; c.lineWidth = 2.5; c.stroke(P); c.restore();
+    c.strokeStyle = strokeGrad(c, xs, ys, t, 10, a); c.lineWidth = 3.2; c.stroke(P);
+  } else {
+    c.globalCompositeOperation = 'source-over';
+    c.strokeStyle = strokeGrad(c, xs, ys, t, boost * 0.5, 0.95 * a); c.lineWidth = 4.2; c.stroke(P);
+    c.globalCompositeOperation = 'lighter';
+  }
+  c.strokeStyle = `rgba(255,255,255,${(0.55 + S.charge * 0.4) * a})`; c.lineWidth = 1.3; c.stroke(P);
+  c.globalCompositeOperation = 'source-over';
+}
+/* Over/under: cut a gap in the lower strand where the loop crosses itself */
+function drawCrossings(c, t, a) {
+  const { px, py, pz } = S;
+  let n = 0;
+  for (let i = 0; i < AN && n < 80; i++) {
     const i1 = (i + 1) % AN, ax = px[i], ay = py[i], bx = px[i1], by = py[i1];
     const mnx = Math.min(ax, bx), mxx = Math.max(ax, bx), mny = Math.min(ay, by), mxy = Math.max(ay, by);
     for (let j = i + 3; j < AN; j++) {
@@ -2189,253 +677,296 @@ function arCrossings() {
       if (Math.max(cx, dx) < mnx || Math.min(cx, dx) > mxx || Math.max(cy, dy) < mny || Math.min(cy, dy) > mxy) continue;
       const r1x = bx - ax, r1y = by - ay, r2x = dx - cx, r2y = dy - cy, den = r1x * r2y - r1y * r2x;
       if (Math.abs(den) < 1e-9) continue;
-      const t = ((cx - ax) * r2y - (cy - ay) * r2x) / den, u = ((cx - ax) * r1y - (cy - ay) * r1x) / den;
-      if (t < 0 || t > 1 || u < 0 || u > 1) continue;
-      const zi = pz[i], zj = pz[j];
-      out.push({ over: zi > zj + 1e-4 || (Math.abs(zi - zj) <= 1e-4 && i > j) ? i : j, z: Math.max(zi, zj), x: ax + r1x * t, y: ay + r1y * t });
-      if (out.length > 120) return out;
+      const tt = ((cx - ax) * r2y - (cy - ay) * r2x) / den, u = ((cx - ax) * r1y - (cy - ay) * r1x) / den;
+      if (tt < 0 || tt > 1 || u < 0 || u > 1) continue;
+      n++;
+      const k = pz[i] >= pz[j] ? i : j;
+      const seg = new Path2D(); seg.moveTo(px[(k - 2 + AN) % AN], py[(k - 2 + AN) % AN]);
+      for (let q = -1; q <= 3; q++) { const m = (k + q + AN) % AN; seg.lineTo(px[m], py[m]); }
+      c.lineCap = 'butt'; c.strokeStyle = `rgba(3,2,10,${0.9 * a})`; c.lineWidth = 11; c.stroke(seg);
+      c.lineCap = 'round'; c.strokeStyle = styleColor(1, t, 8, a); c.lineWidth = 3.6; c.stroke(seg);
+      c.globalCompositeOperation = 'lighter'; c.strokeStyle = `rgba(255,255,255,${0.6 * a})`; c.lineWidth = 1.3; c.stroke(seg);
+      c.globalCompositeOperation = 'source-over';
     }
   }
-  return out.sort((a, b) => a.z - b.z);
 }
-function arDetectFist(now) {
-  if (ar.demo || !ar.raw) return;
-  for (const side of ['L', 'R']) {
-    const h = ar.sm[side];
-    if (!h || now - ar.seen[side] > 200) { ar.fist[side] = 0; continue; }
-    const palm = Math.hypot(h[9].x - h[0].x, h[9].y - h[0].y) || 1;
-    let d = 0; for (const t of [8, 12, 16, 20]) d += Math.hypot(h[t].x - h[0].x, h[t].y - h[0].y);
-    const closed = d / 4 / palm < 1.15;
-    if (closed) {
-      if (!ar.fist[side]) ar.fist[side] = now;
-      else if (now - ar.fist[side] > 550 && ar.cool < now) { ar.cool = now + 1300; ar.fist[side] = 0; arSetFigure(ar.fig + 1, now); }
-    } else ar.fist[side] = 0;
-  }
-}
-function arDraw(now) {
-  const c = arCtx, t = now / 1000, W = ar.W, H = ar.H, d = ar.dpr;
-  c.setTransform(d, 0, 0, d, 0, 0);
-  c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
-  // --- background
-  if (!ar.demo && cam.on && camVideo.readyState >= 2) {
-    const sc = Math.max(W / ar.vw, H / ar.vh), dw = ar.vw * sc, dh = ar.vh * sc;
-    c.save(); c.translate(W, 0); c.scale(-1, 1);
-    c.drawImage(camVideo, (W - dw) / 2, (H - dh) / 2, dw, dh);
-    c.restore();
-    c.fillStyle = 'rgba(6,4,18,0.5)'; c.fillRect(0, 0, W, H);
+function drawBackground(c, t) {
+  const W = S.W, H = S.H;
+  if (!S.demo && !S.fx.void && video.readyState >= 2) {
+    const sc = Math.max(W / S.vw, H / S.vh), dw = S.vw * sc, dh = S.vh * sc;
+    c.save(); c.translate(W, 0); c.scale(-1, 1); c.drawImage(video, (W - dw) / 2, (H - dh) / 2, dw, dh); c.restore();
+    c.fillStyle = 'rgba(6,3,20,0.52)'; c.fillRect(0, 0, W, H);
   } else {
-    const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0b0820'); g.addColorStop(1, '#050310');
+    const g = c.createRadialGradient(W / 2, H * 0.45, 10, W / 2, H * 0.45, Math.max(W, H) * 0.8);
+    g.addColorStop(0, '#120a2e'); g.addColorStop(1, '#030208');
     c.fillStyle = g; c.fillRect(0, 0, W, H);
-    for (let k = 0; k < 40; k++) {              // soft bokeh
-      const bx = (Math.sin(k * 12.9898) * 43758.5453 % 1 + 1) % 1 * W, by = (Math.sin(k * 78.233) * 12543.123 % 1 + 1) % 1 * H;
-      const r = 20 + (k % 7) * 9, a = 0.025 + 0.02 * Math.sin(t * 0.7 + k);
-      c.fillStyle = `hsla(${arHue(k * 5, t)},80%,60%,${a})`; c.beginPath(); c.arc(bx, by + Math.sin(t * 0.3 + k) * 10, r, 0, TAU); c.fill();
+    for (let k = 0; k < 60; k++) {
+      const x = ((Math.sin(k * 12.9898) * 43758.5453) % 1 + 1) % 1 * W, y = ((Math.sin(k * 78.233) * 12543.123) % 1 + 1) % 1 * H;
+      c.fillStyle = `rgba(255,255,255,${0.15 + 0.35 * (0.5 + 0.5 * Math.sin(t * 1.3 + k))})`;
+      c.fillRect(x, y, 1.6, 1.6);
     }
   }
   const vg = c.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.3, W / 2, H / 2, Math.max(W, H) * 0.75);
   vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.65)');
   c.fillStyle = vg; c.fillRect(0, 0, W, H);
-  const ghostA = ar.ghost ? 0.4 : 1;
-  // --- hand skeleton
-  if (ar.opts.skeleton) {
-    c.lineCap = 'round';
-    for (const side of ['L', 'R']) {
-      const h = ar.sm[side]; if (!h) continue;
-      c.strokeStyle = `rgba(200,220,255,${0.18 * ghostA})`; c.lineWidth = 2;
-      c.beginPath(); for (const [i, j] of BONES) { c.moveTo(h[i].x, h[i].y); c.lineTo(h[j].x, h[j].y); } c.stroke();
-    }
-  }
-  // --- trails (persistent glow layer)
-  if (ar.opts.trails) {
-    const tc = trailCtx;
-    tc.setTransform(d, 0, 0, d, 0, 0);
-    tc.globalCompositeOperation = 'destination-out'; tc.fillStyle = 'rgba(0,0,0,0.18)'; tc.fillRect(0, 0, W, H);
-    tc.globalCompositeOperation = 'lighter';
-    arStrokeRange(tc, 0, AN, 10, 0.07 * ghostA, t, false);
-    c.globalCompositeOperation = 'lighter'; c.setTransform(1, 0, 0, 1, 0, 0);
-    c.drawImage(trailCanvas, 0, 0);
-    c.setTransform(d, 0, 0, d, 0, 0);
-  }
-  // --- string: layered glow + bright core
+}
+function drawHandsFx(c, t, now) {
+  const looped = new Set(S.wps.filter(w => w.pin).map(w => w.code));
   c.globalCompositeOperation = 'lighter';
-  arStrokeRange(c, 0, AN, 22, 0.06 * ghostA, t, false);
-  arStrokeRange(c, 0, AN, 11, 0.16 * ghostA, t, false);
-  c.globalCompositeOperation = 'source-over';
-  arStrokeRange(c, 0, AN, 4.5, 0.95 * ghostA, t, false);
-  c.globalCompositeOperation = 'lighter';
-  arStrokeRange(c, 0, AN, 1.6, 0.9 * ghostA, t, true);
-  // --- over/under at crossings
-  const X = arCrossings();
-  for (const x of X) {
-    const k = x.over, i0 = (k - 3 + AN) % AN;
-    c.globalCompositeOperation = 'source-over';
-    c.lineCap = 'butt'; c.strokeStyle = `rgba(4,2,12,${0.85 * ghostA})`; c.lineWidth = 11;
-    c.beginPath(); c.moveTo(ar.px[(k - 2 + AN) % AN], ar.py[(k - 2 + AN) % AN]);
-    for (let q = -1; q <= 3; q++) { const m = (k + q + AN) % AN; c.lineTo(ar.px[m], ar.py[m]); } c.stroke();
-    arStrokeRange(c, i0, 7, 4.5, 0.95 * ghostA, t, false);
-    c.globalCompositeOperation = 'lighter';
-    arStrokeRange(c, i0, 7, 1.6, 0.9 * ghostA, t, true);
-    if (ar.opts.sparks && Math.random() < 0.015) arSpark(x.x, x.y, (Math.random() - 0.5) * 2, -Math.random() * 2, 30, 2.2, arHue(k, t));
-  }
-  // --- light pulses travelling along the loop
-  c.globalCompositeOperation = 'lighter';
-  for (let p = 0; p < 3; p++) {
-    const pos = (t * 38 + p * AN / 3) % AN, i = Math.floor(pos);
-    const x = ar.px[i], y = ar.py[i];
-    const gr = c.createRadialGradient(x, y, 0, x, y, 26);
-    gr.addColorStop(0, `hsla(${arHue(i, t)},100%,92%,${0.9 * ghostA})`); gr.addColorStop(0.3, `hsla(${arHue(i, t)},100%,70%,${0.35 * ghostA})`); gr.addColorStop(1, 'hsla(0,0%,0%,0)');
-    c.fillStyle = gr; c.beginPath(); c.arc(x, y, 26, 0, TAU); c.fill();
-  }
-  // --- fingertip orbs and loops
-  const Wp = ar.lastW || [];
-  const looped = new Set(Wp.filter(w => w.pin).map(w => w.code));
   for (const side of ['L', 'R']) {
-    const h = ar.sm[side]; if (!h) continue;
-    for (const tp of TIP) {
-      const p = h[tp], on = looped.has(side + tp), hue = arHue(tp * 9, t);
-      const r = on ? 16 : 9;
-      const gr = c.createRadialGradient(p.x, p.y, 0, p.x, p.y, r * 2.2);
-      gr.addColorStop(0, `hsla(${hue},100%,90%,${(on ? 0.85 : 0.35) * ghostA})`); gr.addColorStop(1, 'hsla(0,0%,0%,0)');
-      c.fillStyle = gr; c.beginPath(); c.arc(p.x, p.y, r * 2.2, 0, TAU); c.fill();
-      if (on) {
-        c.strokeStyle = `hsla(${hue},100%,75%,${0.9 * ghostA})`; c.lineWidth = 2.5;
-        c.beginPath(); c.arc(p.x, p.y, 11 + Math.sin(t * 4 + tp) * 1.5, 0, TAU); c.stroke();
+    const H = hands[side]; if (!H.pts) continue;
+    const h = H.pts, a = H.real || S.demo ? 1 : 0.3;
+    if (S.fx.aura) {
+      c.lineCap = 'round';
+      c.strokeStyle = styleColor(2, t, 0, 0.1 * a); c.lineWidth = 18;
+      c.beginPath(); for (const [i, j] of BONES) { c.moveTo(h[i].x, h[i].y); c.lineTo(h[j].x, h[j].y); } c.stroke();
+      c.strokeStyle = `rgba(220,230,255,${0.25 * a})`; c.lineWidth = 1.5; c.stroke();
+    }
+    for (const tp of TIPS) {
+      const p = h[tp], on = looped.has(side + tp), r = on ? 15 : 8;
+      const g = c.createRadialGradient(p.x, p.y, 0, p.x, p.y, r * 2.3);
+      g.addColorStop(0, styleColor(tp % 3, t, 30, (on ? 0.9 : 0.35) * a)); g.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = g; c.beginPath(); c.arc(p.x, p.y, r * 2.3, 0, TAU); c.fill();
+      if (on) { c.strokeStyle = styleColor(tp % 3, t, 15, 0.95 * a); c.lineWidth = 2.4; c.beginPath(); c.arc(p.x, p.y, 10 + Math.sin(t * 5 + tp) * 1.6, 0, TAU); c.stroke(); }
+      if (S.fx.dust && (H.real || S.demo) && H.prev && Math.random() < 0.35) {
+        const vx = (h[tp].x - H.prev[tp].x) * 0.15, vy = (h[tp].y - H.prev[tp].y) * 0.15;
+        spark(p.x, p.y, -vx + (Math.random() - 0.5) * 0.8, -vy + (Math.random() - 0.5) * 0.8 - 0.3, 26 + Math.random() * 20, 1.2 + Math.random(), null, 'dust');
       }
     }
-    if (ar.fist[side]) {
-      const k = Math.min(1, (now - ar.fist[side]) / 550), p = h[9];
-      c.strokeStyle = 'rgba(255,255,255,0.9)'; c.lineWidth = 4;
-      c.beginPath(); c.arc(p.x, p.y, 40, -Math.PI / 2, -Math.PI / 2 + TAU * k); c.stroke();
+    if (H.pinch && S.bothReal) {
+      const m = { x: (h[4].x + h[8].x) / 2, y: (h[4].y + h[8].y) / 2 }, r = 14 + S.charge * 40;
+      const g = c.createRadialGradient(m.x, m.y, 0, m.x, m.y, r);
+      g.addColorStop(0, `rgba(255,255,255,${0.6 + S.charge * 0.4})`); g.addColorStop(0.4, styleColor(1, t, 20, 0.6)); g.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = g; c.beginPath(); c.arc(m.x, m.y, r, 0, TAU); c.fill();
     }
   }
-  // --- sparks
-  for (let s = ar.sparks.length - 1; s >= 0; s--) {
-    const q = ar.sparks[s];
-    q.x += q.vx; q.y += q.vy; q.vy += 0.05; q.vx *= 0.98; q.life--;
-    if (q.life <= 0) { ar.sparks.splice(s, 1); continue; }
-    const a = q.life / q.max, hue = q.hue ?? arHue(s * 7, t);
-    c.fillStyle = `hsla(${hue},100%,${70 + 25 * a}%,${a})`;
-    c.beginPath(); c.arc(q.x, q.y, q.size * (0.5 + a), 0, TAU); c.fill();
+  c.globalCompositeOperation = 'source-over';
+  const hp = holdProgress(now);
+  if (hp) {
+    const p = hands[hp.side].pts[9];
+    c.lineWidth = 6; c.strokeStyle = 'rgba(255,255,255,0.2)'; c.beginPath(); c.arc(p.x, p.y, 46, 0, TAU); c.stroke();
+    c.strokeStyle = styleColor(1, t, 20, 1); c.beginPath(); c.arc(p.x, p.y, 46, -Math.PI / 2, -Math.PI / 2 + TAU * hp.k); c.stroke();
+    c.fillStyle = '#fff'; c.font = '700 13px system-ui,sans-serif'; c.textAlign = 'center';
+    c.fillText(hp.g === 'fist' ? 'next figure' : 'next style', p.x, p.y + 66);
   }
+}
+function drawEffects(c, t) {
+  c.globalCompositeOperation = 'lighter';
+  // light pulses running round the loop
+  for (let p = 0; p < 3; p++) {
+    const i = Math.floor((t * 34 + p * AN / 3) % AN), x = S.px[i], y = S.py[i], r = 24 + S.charge * 30;
+    const g = c.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, `rgba(255,255,255,${0.85 * S.alpha})`); g.addColorStop(0.3, styleColor(p, t, 15, 0.4 * S.alpha)); g.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill();
+  }
+  // galaxy: twinkling stars riding the string
+  if (STYLES[S.style].id === 'galaxy') for (let i = 0; i < AN; i += 3) {
+    const tw = 0.5 + 0.5 * Math.sin(t * 6 + i * 1.7);
+    c.fillStyle = `rgba(255,255,255,${tw * 0.8 * S.alpha})`; c.fillRect(S.px[i] + Math.sin(i) * 6, S.py[i] + Math.cos(i) * 6, 1.8, 1.8);
+  }
+  // fire: embers rising
+  if (STYLES[S.style].id === 'fire') for (let k = 0; k < 3; k++) {
+    const i = (Math.random() * AN) | 0; spark(S.px[i], S.py[i], (Math.random() - 0.5) * 0.8, -1 - Math.random() * 1.8, 40 + Math.random() * 30, 1.6 + Math.random() * 1.6, 20 + Math.random() * 25, 'ember');
+  }
+  // shockwave rings
+  for (let w = S.waves.length - 1; w >= 0; w--) {
+    const q = S.waves[w]; q.t++; q.r += 14 + q.power * 6;
+    const a = Math.max(0, 1 - q.t / 45);
+    if (a <= 0) { S.waves.splice(w, 1); continue; }
+    c.strokeStyle = styleColor(q.t % 3, t, 25, a * 0.8); c.lineWidth = 3 + q.power * 3;
+    c.beginPath(); c.arc(q.x, q.y, q.r, 0, TAU); c.stroke();
+    c.strokeStyle = `rgba(255,255,255,${a * 0.5})`; c.lineWidth = 1.5; c.beginPath(); c.arc(q.x, q.y, q.r * 0.82, 0, TAU); c.stroke();
+  }
+  // sparks
+  for (let s = S.sparks.length - 1; s >= 0; s--) {
+    const q = S.sparks[s];
+    q.x += q.vx; q.y += q.vy; q.life--;
+    if (q.kind === 'ember') q.vx += (Math.random() - 0.5) * 0.2; else if (q.kind !== 'dust') q.vy += 0.06;
+    q.vx *= 0.98;
+    if (q.life <= 0) { S.sparks.splice(s, 1); continue; }
+    const a = q.life / q.max;
+    if (q.kind === 'bolt') {
+      c.strokeStyle = `rgba(190,225,255,${a})`; c.lineWidth = 1.4;
+      c.beginPath(); c.moveTo(q.x, q.y); c.lineTo(q.x - q.vx * 4 + (Math.random() - 0.5) * 8, q.y - q.vy * 4 + (Math.random() - 0.5) * 8); c.stroke();
+      continue;
+    }
+    c.fillStyle = q.hue != null ? `hsla(${q.hue},100%,${55 + 35 * a}%,${a})` : styleColor(s % 3, t, 25 * a, a);
+    c.beginPath(); c.arc(q.x, q.y, q.size * (0.4 + a), 0, TAU); c.fill();
+  }
+  if (S.flash > 0) { c.fillStyle = `rgba(255,255,255,${S.flash * 0.35})`; c.fillRect(0, 0, S.W, S.H); S.flash = Math.max(0, S.flash - 0.06); }
   c.globalCompositeOperation = 'source-over';
 }
-function arFrame(now) {
-  if (!ar.on) return;
-  if (!ar.demo && cam.on) { ar.vw = camVideo.videoWidth || 1280; ar.vh = camVideo.videoHeight || 720; } else { ar.vw = 1280; ar.vh = 720; }
-  arUpdateHands(now);
-  arDetectFist(now);
-  const W = arWaypoints();
-  ar.lastW = W;
-  arPhysics(W, now);
-  if (ar.opts.auto && now - ar.autoT > 7000) arSetFigure(ar.fig + 1, now);
-  arDraw(now);
-  const hint = $('arHint');
-  const msg = ar.demo ? 'Demo hands · press 📷 to use your camera'
-    : !cam.on ? (cam.loading ? 'Starting camera…' : 'Camera off')
-    : ar.ghost ? 'Hold up both hands, palms toward the camera, fingers spread'
-    : 'Make a fist to switch figure · yank your hands apart to snap the string';
-  if (hint.textContent !== msg) hint.textContent = msg;
-}
-async function openAR(demo) {
-  for (const c of cam.ctl.values()) releaseHand(c);
-  cam.ctl.clear();
-  ar.on = true; arEl.hidden = false; arResize();
-  ar.sparks = []; ar.started = false; ar.sm = { L: null, R: null }; ar.seen = { L: -1e9, R: -1e9 };
-  trailCtx.clearRect(0, 0, trailCanvas.width, trailCanvas.height);
-  ar.demo = !!demo; ar.opts.auto = !!demo; syncArToggles();
-  updateCamUI();
-  arUpdateHands(performance.now());
-  arSetFigure(ar.fig, performance.now());
-  if (!demo) {
-    if (!cam.on) await startCam();
-    if (!cam.on && ar.on) { ar.demo = true; ar.opts.auto = true; syncArToggles(); toast('No camera available here — showing demo hands'); }
+function render(now) {
+  const t = now / 1000, d = S.dpr;
+  ctx.setTransform(d, 0, 0, d, 0, 0);
+  ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  drawBackground(ctx, t);
+  if (!hands.L.pts || !hands.R.pts || !S.started) return;
+  S.alpha = S.anyReal || S.demo ? 1 : 0.4;
+  // string layer
+  slx.setTransform(1, 0, 0, 1, 0, 0); slx.clearRect(0, 0, sl.width, sl.height); slx.setTransform(d, 0, 0, d, 0, 0);
+  if (S.fx.echo) S.echoes.forEach((e, k) => drawLoop(slx, e.x, e.y, t - (S.echoes.length - k) * 0.15, 0.14 * (k + 1) / S.echoes.length * S.alpha, true));
+  drawLoop(slx, S.px, S.py, t, S.alpha, false);
+  drawCrossings(slx, t, S.alpha);
+  // trails
+  if (S.fx.trails) {
+    trx.setTransform(1, 0, 0, 1, 0, 0);
+    trx.globalCompositeOperation = 'destination-out'; trx.fillStyle = 'rgba(0,0,0,0.16)'; trx.fillRect(0, 0, tr.width, tr.height);
+    trx.globalCompositeOperation = 'lighter'; trx.globalAlpha = 0.35; trx.drawImage(sl, 0, 0); trx.globalAlpha = 1;
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(tr, 0, 0); ctx.globalCompositeOperation = 'source-over';
+    ctx.setTransform(d, 0, 0, d, 0, 0);
   }
-}
-function closeAR() { ar.on = false; arEl.hidden = true; updateCamUI(); }
-function syncArToggles() {
-  document.querySelectorAll('#arToggles button').forEach(b => b.classList.toggle('on', !!ar.opts[b.dataset.o]));
-  $('arCamBtn').textContent = ar.demo ? '📷 Use camera' : '🤖 Demo hands';
-}
-function arSnapshot() {
-  let framed = true; try { framed = window.self !== window.top; } catch (_) {}
-  if (framed) { toast('Saving pictures works when the page is opened directly (file or GitHub Pages)'); return; }
-  try {
-    arCanvas.toBlob(b => {
-      if (!b) { toast("Couldn't capture the picture"); return; }
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(b); a.download = `string-figure-${AR_FIGS[ar.fig].name.replace(/\W+/g, '-').toLowerCase()}.png`;
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-      toast('📸 Saved a picture of your figure');
-    });
-  } catch (_) { toast('Saving pictures is blocked here — open the file directly to save'); }
-}
-// AR controls
-$('arDots').innerHTML = AR_FIGS.map((f, i) => `<button aria-label="${f.name}" title="${f.name}"></button>`).join('');
-$('arDots').addEventListener('click', e => { const b = e.target.closest('button'); if (b) arSetFigure([...$('arDots').children].indexOf(b), performance.now()); });
-$('arPrev').addEventListener('click', () => arSetFigure(ar.fig - 1, performance.now()));
-$('arNext').addEventListener('click', () => arSetFigure(ar.fig + 1, performance.now()));
-$('arClose').addEventListener('click', closeAR);
-$('arShot').addEventListener('click', arSnapshot);
-$('arTheme').innerHTML = Object.entries(AR_THEMES).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join('');
-$('arTheme').addEventListener('change', e => { ar.theme = e.target.value; });
-$('arToggles').addEventListener('click', e => { const b = e.target.closest('button[data-o]'); if (!b) return; ar.opts[b.dataset.o] = !ar.opts[b.dataset.o]; ar.autoT = performance.now(); syncArToggles(); });
-$('arCamBtn').addEventListener('click', async () => {
-  if (ar.demo) { ar.demo = false; ar.opts.auto = false; syncArToggles(); if (!cam.on) await startCam(); if (!cam.on) { ar.demo = true; ar.opts.auto = true; syncArToggles(); toast('No camera available here — showing demo hands'); } }
-  else { ar.demo = true; ar.opts.auto = true; syncArToggles(); }
-});
-$('arBtn').addEventListener('click', () => openAR(false));
-
-window.addEventListener('keydown', e => {
-  if (!gModal.hidden) { if (e.key === 'Escape') closeGuide(); return; }
-  if (ar.on) {
-    if (e.key === 'Escape') closeAR();
-    else if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); arSetFigure(ar.fig + 1, performance.now()); }
-    else if (e.key === 'ArrowLeft') arSetFigure(ar.fig - 1, performance.now());
-    return;
+  // kaleidoscope: rotated mirror copies around the figure's centre
+  if (S.fx.kaleido) {
+    let cx = 0, cy = 0; for (let i = 0; i < AN; i++) { cx += S.px[i]; cy += S.py[i]; } cx /= AN; cy /= AN;
+    ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.38;
+    for (let k = 1; k < 6; k++) {
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate(k * TAU / 6 + t * 0.15); if (k % 2) ctx.scale(1, -1); ctx.translate(-cx, -cy);
+      ctx.drawImage(sl, 0, 0, sl.width / d, sl.height / d); ctx.restore();
+    }
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   }
-  if (e.key === 'a' || e.key === 'A') { openAR(false); return; }
-  if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); return; }
-  if (e.key === 'r' || e.key === 'R') resetString();
-  else if (e.key === 'l' || e.key === 'L') setLockMode(!lockMode);
-  else if (e.key === 'h' || e.key === 'H') { cam.on ? stopCam() : startCam(); }
-  else if (e.key === 'g' || e.key === 'G') openGuide();
-  else if (e.key === ' ') { e.preventDefault(); if (mode === 'guided') autoStep(); }
-});
-
-const ro = new ResizeObserver(() => resize());
-ro.observe(stage);
-window.addEventListener('orientationchange', () => setTimeout(resize, 150));
+  drawHandsFx(ctx, t, now);
+  ctx.drawImage(sl, 0, 0, sl.width / d, sl.height / d);
+  drawEffects(ctx, t);
+}
 
 /* =====================================================================
-   BOOT
+   MAIN LOOP
    ===================================================================== */
-resize();
-for (const F of fingers) { F.x = F.tx = F.hx; F.y = F.ty = F.hy; }
-// start as a loose loop in Player 1's region, then morph to Position 1
-{
-  const o = regionOrigin(1);
-  for (let i = 0; i < N; i++) {
-    const a = i / N * TAU;
-    px[i] = ox[i] = o.x + REG_W / 2 + Math.cos(a) * 300;
-    py[i] = oy[i] = o.y + REG_H / 2 + Math.sin(a) * 180;
-    pz[i] = 0.5;
+let frameN = 0, lastHint = null;
+function frame(now) {
+  requestAnimationFrame(frame);
+  if (!S.running) return;
+  trackTick(now);
+  updateHands(now);
+  if (hands.L.pts && hands.R.pts) {
+    if (!S.started) setFigure(S.fig, now);
+    gestures(now);
+    const W = waypoints(); S.wps = W;
+    physics(W, now);
+    if (S.fx.echo && frameN % 3 === 0) { S.echoes.push({ x: S.px.slice(), y: S.py.slice() }); if (S.echoes.length > 6) S.echoes.shift(); }
+    if (S.fx.auto && now - S.autoT > 6500) { setFigure(S.fig + 1, now); if (S.demo && Math.random() < 0.5) setStyle(S.style + 1); }
+    if (S.demo && now - (S.demoFx || 0) > 4200) { S.demoFx = now; if (Math.random() < 0.4) shockwave(S.W / 2, S.H * 0.55, 0.8); }
   }
+  thereminTick();
+  render(now);
+  frameN++;
+  const hint = S.demo ? 'Preview with demo hands — open this page with a camera to use your own'
+    : !hands.L.pts && !hands.R.pts ? 'Hold up both hands, palms toward the camera, fingers spread'
+    : !S.bothReal ? (S.anyReal ? 'Bring your other hand into view too' : 'Hands lost — the string is holding on…')
+    : S.charge > 0 ? `Charging… ${Math.round(S.charge * 100)}% — let go to release!` : '';
+  if (hint !== lastHint) { $('hint').textContent = hint; lastHint = hint; }
 }
-morphTo(STEPS[0].form, { noUndo: true, dur: 1100 });
-updateUI();
-requestAnimationFrame(t => { last = t; frame(t); });
+requestAnimationFrame(frame);
 
-// expose a tiny API for debugging / automation
-window.cradle = { morphTo, undo, N, params, arSynth: synthHand, openAR, closeAR, arSetFigure: i => arSetFigure(i, performance.now()), ar, feedHands: (h, t) => { cam.A = 4 / 3; feedHands(h, t ?? performance.now()); }, camState: () => [...cam.ctl.entries()].map(([k, c]) => ({ k, pinching: c.pinching, pinch: !!c.pinch, pt: c.pinchPt, tips: [...c.tx].map((x, j) => [Math.round(x), Math.round(c.ty[j])]) })),
-  state: () => ({ mode, currentForm, step: guided.step, done: guided.done.slice(), atts: atts.length, crossings: crossings.length, stretch: stats.stretch, undo: undoStack.length }),
-  toScreen: (x, y) => ({ x: x * view.s + view.ox, y: y * view.s + view.oy }),
-  particle: i => ({ x: px[i], y: py[i] }),
-  finger: (p, code) => { const F = fingerByCode(p, code); return { x: F.x, y: F.y, locked: F.locked }; },
-  pickInfo: () => { const st = STEPS[guided.step]; if (!st.next) return []; const nh = FORMS[st.next].holder;
-    return st.picks.map(pk => { const r = segRanges[pk.seg]; const F = fingerByCode(nh, pk.to); return { mid: cyc(r.i0 + Math.floor(r.count / 2)), fx: F.x, fy: F.y }; }); } };
-})();
+/* =====================================================================
+   UI
+   ===================================================================== */
+let toastT;
+function toast(m) { const el = $('toast'); el.textContent = m; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 1600); }
+const MOVES = [
+  ['✊', 'Make a fist', 'Hold it for half a second to switch to the next figure.'],
+  ['✌️', 'Peace sign', 'Hold it to change style: neon, electric, silk, fire, galaxy, chroma.'],
+  ['👏', 'Clap', 'Bring your palms together for a shockwave.'],
+  ['🤏', 'Pinch both hands', 'Hold to charge up energy, then let go for a supernova.'],
+  ['👆', 'Flick a finger', 'A quick flick plucks a note — higher on screen, higher note.'],
+  ['🙌', 'Just play', 'Stretch, twist, wave — the string never falls off your fingers.']
+];
+const movesHtml = MOVES.map(m => `<div class="move glass"><i>${m[0]}</i><b>${m[1]}</b>${m[2]}</div>`).join('');
+$('moves').innerHTML = movesHtml;
+$('helpCard').innerHTML = `<h2 style="margin:0 0 4px;font-size:24px">Moves</h2><div class="moves" style="margin-top:12px">${movesHtml}</div>
+  <p class="small">Keys: ← → figure · S style · E effects · M sound · P photo · R record · Esc closes panels</p><button class="big" id="helpClose" style="margin-top:12px">Got it</button>`;
+$('helpClose').addEventListener('click', () => { $('help').hidden = true; });
+$('help').addEventListener('click', e => { if (e.target === $('help')) $('help').hidden = true; });
+
+function renderChips() {
+  $('figRow').innerHTML = FIGS.map((f, i) => `<button class="chip glass${i === S.fig ? ' on' : ''}" data-f="${i}">${f.name}</button>`).join('');
+  $('styleRow').innerHTML = STYLES.map((s, i) => `<button class="chip glass${i === S.style ? ' on' : ''}" data-s="${i}">${s.icon} ${s.name}</button>`).join('');
+  document.querySelectorAll('#fx [data-fx]').forEach(b => b.classList.toggle('on', !!S.fx[b.dataset.fx]));
+  $('bSound').textContent = S.sound ? '🔊' : '🔇';
+  const on = $('figRow').querySelector('.on');
+  if (on) { const r = $('figRow'); r.scrollLeft = on.offsetLeft - r.clientWidth / 2 + on.clientWidth / 2; }
+}
+$('figRow').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b) setFigure(+b.dataset.f); });
+$('styleRow').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (b) setStyle(+b.dataset.s); });
+$('fx').addEventListener('click', e => {
+  const b = e.target.closest('[data-fx]'); if (!b) return;
+  const k = b.dataset.fx; S.fx[k] = !S.fx[k];
+  if (k === 'echo') S.echoes = [];
+  if (k === 'trails') { trx.setTransform(1, 0, 0, 1, 0, 0); trx.clearRect(0, 0, tr.width, tr.height); }
+  if (k === 'theremin' && S.fx.theremin) toast('🎻 Move your hands apart and together to play');
+  S.autoT = performance.now();
+  renderChips();
+});
+$('bFx').addEventListener('click', () => { $('fx').hidden = !$('fx').hidden; });
+$('bSound').addEventListener('click', () => { S.sound = !S.sound; audioInit(); renderChips(); });
+$('bHelp').addEventListener('click', () => { $('help').hidden = false; $('helpClose').focus(); });
+$('start').addEventListener('click', startCamera);
+
+function inFrame() { try { return window.self !== window.top; } catch (_) { return true; } }
+function download(blob, name) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+$('bShot').addEventListener('click', () => {
+  if (inFrame()) { toast('Photos save when the page is opened directly'); return; }
+  S.flash = 0.8; voice(2200, 0.08, 0.15, 'square');
+  cvs.toBlob(b => { if (b) { download(b, `string-theory-${FIGS[S.fig].name.replace(/\W+/g, '-').toLowerCase()}.png`); toast('📸 Saved!'); } });
+});
+let recorder = null, recStop = null;
+$('bRec').addEventListener('click', () => {
+  if (recorder) { recorder.stop(); return; }
+  if (inFrame() || !cvs.captureStream || !window.MediaRecorder) { toast('Recording works when the page is opened directly in Chrome, Edge or Firefox'); return; }
+  const vs = cvs.captureStream(30);
+  if (AU.dest) AU.dest.stream.getAudioTracks().forEach(tk => vs.addTrack(tk));
+  const type = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4'].find(m => MediaRecorder.isTypeSupported(m));
+  try { recorder = new MediaRecorder(vs, type ? { mimeType: type } : undefined); } catch (_) { toast("This browser can't record the canvas"); return; }
+  const chunks = [];
+  recorder.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+  recorder.onstop = () => {
+    clearTimeout(recStop); $('rec').classList.remove('on'); $('bRec').classList.remove('on');
+    const mime = recorder.mimeType || 'video/webm';
+    download(new Blob(chunks, { type: mime }), `string-theory.${mime.includes('mp4') ? 'mp4' : 'webm'}`);
+    toast('🎬 Clip saved!'); recorder = null;
+  };
+  recorder.start(); $('rec').classList.add('on'); $('bRec').classList.add('on');
+  toast('Recording — tap ⏺ again to stop (max 20 s)');
+  recStop = setTimeout(() => recorder && recorder.stop(), 20000);
+});
+
+window.addEventListener('keydown', e => {
+  if (!S.running) return;
+  const k = e.key.toLowerCase();
+  if (k === 'escape') { $('help').hidden = true; $('fx').hidden = true; }
+  else if (k === 'arrowright' || k === ' ') { e.preventDefault(); setFigure(S.fig + 1); }
+  else if (k === 'arrowleft') setFigure(S.fig - 1);
+  else if (k === 's') setStyle(S.style + 1);
+  else if (k === 'e') $('fx').hidden = !$('fx').hidden;
+  else if (k === 'm') $('bSound').click();
+  else if (k === 'p') $('bShot').click();
+  else if (k === 'r') $('bRec').click();
+  else if (k === 'h' || k === '?') $('help').hidden = !$('help').hidden;
+});
+
+function enterApp() {
+  $('splash').hidden = true; $('hud').hidden = false;
+  S.running = true; S.started = false; S.sparks = []; S.waves = []; S.echoes = [];
+  hands.L = mkHand(); hands.R = mkHand();
+  renderChips();
+  $('figName').textContent = FIGS[S.fig].name; $('figSub').textContent = FIGS[S.fig].sub;
+  if (!S.demo) toast('Hold up both hands — palms toward the camera');
+}
+
+// automation / preview hooks (?demo opens the preview directly)
+window.ST = {
+  S, hands, FIGS, STYLES, synthHand,
+  demo() { S.demo = true; S.fx.auto = false; S.vw = 1280; S.vh = 720; enterApp(); },
+  live(list) { S.demo = false; rawHands = list; if (!S.running) enterApp(); },
+  setFigure: i => setFigure(i), setStyle: i => setStyle(i), supernova, shockwave
+};
+if (/[?&#]demo\b/.test(location.search + location.hash)) { S.demo = true; S.fx.auto = true; enterApp(); }
+}
 </script>
 </body>
 </html>
