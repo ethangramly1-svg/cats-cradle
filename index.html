@@ -2357,6 +2357,8 @@ function syncArToggles() {
   $('arCamBtn').textContent = ar.demo ? '📷 Use camera' : '🤖 Demo hands';
 }
 function arSnapshot() {
+  let framed = true; try { framed = window.self !== window.top; } catch (_) {}
+  if (framed) { toast('Saving pictures works when the page is opened directly (file or GitHub Pages)'); return; }
   try {
     arCanvas.toBlob(b => {
       if (!b) { toast("Couldn't capture the picture"); return; }
