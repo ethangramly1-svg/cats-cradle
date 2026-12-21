@@ -87,6 +87,45 @@
   .help b{color:#fff}
   #stats{font-size:11px;color:var(--muted);text-align:center;font-variant-numeric:tabular-nums;margin-top:6px}
   kbd{font-family:inherit;font-size:11px;background:#0e111b;border:1px solid var(--line2);border-bottom-width:2px;border-radius:5px;padding:0 5px}
+  /* webcam preview */
+  #camWrap{position:absolute;right:12px;bottom:12px;width:min(260px,40%);aspect-ratio:4/3;border-radius:12px;overflow:hidden;
+    border:1px solid var(--line2);background:#000;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+  #camWrap[hidden]{display:none}
+  #camVideo{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;transform:scaleX(-1);opacity:.7}
+  #camCanvas{position:absolute;inset:0;width:100%;height:100%}
+  #camInfo{position:absolute;left:8px;top:6px;font-size:11px;color:#bff;text-shadow:0 1px 3px #000;font-variant-numeric:tabular-nums}
+  #camStatus.err{color:#ffb3bd}
+  #camStatus.ok{color:#9ff5d6}
+  .lbl2{font-size:12.5px;color:#c6cadb;flex:none}
+  .btn.big{width:100%;padding:11px 12px;font-size:14px}
+  /* real string guide */
+  .modal{position:fixed;inset:0;z-index:50;background:rgba(5,7,12,.72);display:grid;place-items:center;padding:16px}
+  .modal[hidden]{display:none}
+  .mBox{width:min(980px,100%);max-height:min(860px,100%);background:var(--panel);border:1px solid var(--line2);border-radius:16px;
+    display:grid;grid-template-columns:230px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+  .mBox>header{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line)}
+  .mBox>header h2{margin:0;font-size:18px}
+  .mBox>header p{margin:2px 0 0;font-size:12.5px;color:var(--muted)}
+  #gNav{border-right:1px solid var(--line);overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:4px}
+  #gNav button{text-align:left;border:1px solid transparent;background:transparent;color:#c6cadb;padding:9px 10px;border-radius:9px;cursor:pointer;font-size:13.5px}
+  #gNav button small{display:block;color:var(--muted);font-size:11.5px;margin-top:2px}
+  #gNav button.on{background:#1c2236;border-color:var(--line2);color:#fff}
+  #gBody{overflow-y:auto;padding:18px 22px 26px;font-size:14.5px;line-height:1.6;color:#d4d7e4}
+  #gBody h3{margin:0 0 6px;font-size:22px;color:#fff}
+  #gBody h4{margin:18px 0 6px;font-size:15px;color:#fff}
+  #gBody .chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+  #gBody .chips span{font-size:11.5px;padding:3px 9px;border-radius:99px;background:#0e111b;border:1px solid var(--line2);color:#c6cadb}
+  #gBody ol{padding-left:0;list-style:none;counter-reset:st;margin:10px 0}
+  #gBody ol li{counter-increment:st;position:relative;padding:8px 10px 8px 44px;margin-bottom:6px;background:#141828;border:1px solid var(--line);border-radius:10px}
+  #gBody ol li::before{content:counter(st);position:absolute;left:10px;top:8px;width:24px;height:24px;border-radius:50%;background:#2c3760;color:#fff;
+    font-size:12.5px;font-weight:700;display:grid;place-items:center}
+  #gBody ol li b.fig{color:#3dffb5}
+  #gBody .tip{background:#1d1a0e;border:1px solid #4d4220;color:#f3e2b0;border-radius:10px;padding:10px 12px;margin:12px 0;font-size:13.5px}
+  #gBody dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 14px;margin:8px 0}
+  #gBody dt{font-weight:700;color:#fff}
+  #gBody dd{margin:0}
+  #gBody .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+  @media (max-width:700px){ .mBox{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr)} #gNav{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line)} #gNav button{flex:none} }
   @media (max-width:860px){
     #app{flex-direction:column}
     #panel{width:100%;border-left:0;border-top:1px solid var(--line);max-height:44vh;max-height:44dvh;padding:10px}
@@ -101,6 +140,7 @@
     <canvas id="cv" aria-label="Cat's Cradle string simulation canvas"></canvas>
     <div id="hud"><div class="t1" id="hudTitle">Cat's Cradle</div><div class="t2" id="hudSub"></div></div>
     <div id="toast"></div>
+    <div id="camWrap" hidden><video id="camVideo" playsinline muted></video><canvas id="camCanvas"></canvas><div id="camInfo"></div></div>
   </div>
 
   <aside id="panel">
@@ -112,6 +152,22 @@
       </div>
       <div><h1>Cat's Cradle</h1><p>Verlet string physics · two players</p></div>
     </header>
+
+    <section class="card">
+      <span class="lbl">With your real hands</span>
+      <button class="btn primary big" id="camBtn" title="Track your hands with the webcam (H)">📷 Use my real hands</button>
+      <div class="row" style="margin-top:8px">
+        <span class="lbl2">Controls</span>
+        <select id="camTarget" aria-label="Which player your hands control">
+          <option value="auto">Whoever holds the string</option>
+          <option value="1">Player 1</option>
+          <option value="2">Player 2</option>
+          <option value="both">Two people (left = P1, right = P2)</option>
+        </select>
+      </div>
+      <p class="hint" id="camStatus">Hold both hands up to your webcam, palms toward the camera, fingers spread. Your fingertips move the pegs. Pinch thumb + index together to grab a strand, then open them over another finger to loop it on.</p>
+      <button class="btn big" id="guideBtn" style="margin-top:10px" title="Step-by-step figures to make with a real loop of string (G)">✋ Real string guide</button>
+    </section>
 
     <section class="card">
       <span class="lbl">Mode</span>
@@ -194,11 +250,23 @@
         <li><b>Drop</b> a pinched strand on a fingertip to loop it on. Grab a loop at a fingertip to lift it off and transfer it.</li>
         <li><b>Guided:</b> drag each <span style="color:#ffd65a">glowing strand</span> into its pulsing target ring.</li>
         <li>Multi-touch works: hold with one finger, pull with another.</li>
-        <li><kbd>Space</kbd> auto-step · <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo · <kbd>R</kbd> reset · <kbd>L</kbd> lock tool</li>
+        <li><b>Real hands:</b> press 📷 to drive the pegs with your webcam, or open the ✋ guide to make real figures.</li>
+        <li><kbd>Space</kbd> auto-step · <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo · <kbd>R</kbd> reset · <kbd>L</kbd> lock tool · <kbd>H</kbd> hands · <kbd>G</kbd> guide</li>
       </ul>
     </section>
     <div id="stats"></div>
   </aside>
+</div>
+
+<div id="guideModal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="gTitle">
+  <div class="mBox">
+    <header>
+      <div><h2 id="gTitle">Real string guide</h2><p>Grab about 1.5–2 m (5–6 ft) of string, tie the ends into a loop, and follow along.</p></div>
+      <button class="btn" id="gClose" aria-label="Close guide">✕</button>
+    </header>
+    <nav id="gNav" aria-label="Figures"></nav>
+    <article id="gBody"></article>
+  </div>
 </div>
 
 <script>
@@ -253,7 +321,10 @@ const FORMS = {
               path: ['LT', 'RT', { v: [0.66, 0.56], z: 0.8 }, { v: [0.52, 0.74], z: 0.9 }, { v: [0.36, 0.44], z: 0.8 }, 'LI', 'RI',
                      { v: [0.66, 0.44], z: 0.2 }, { v: [0.52, 0.26], z: 0.1 }, { v: [0.36, 0.56], z: 0.2 }] }
 };
-const PRESETS = ['openA', 'soldier', 'candles', 'manger', 'diamonds', 'catseye', 'fish'];
+FORMS.ladder = { name: "Jacob's Ladder", holder: 1,
+  path: ['LT', 'RT', { v: [0.8, 0.75], z: 0.8 }, { v: [0.6, 0.25], z: 0.8 }, { v: [0.4, 0.75], z: 0.8 }, { v: [0.2, 0.25], z: 0.8 }, 'LI',
+         'RI', { v: [0.8, 0.25], z: 0.2 }, { v: [0.6, 0.75], z: 0.2 }, { v: [0.4, 0.25], z: 0.2 }, { v: [0.2, 0.75], z: 0.2 }] };
+const PRESETS = ['openA', 'soldier', 'candles', 'manger', 'diamonds', 'catseye', 'fish', 'ladder'];
 
 /* Guided sequence. picks: seg = segment index of the CURRENT formation's
    path (waypoint k → k+1); to = finger code on the NEXT formation's holder. */
@@ -359,6 +430,7 @@ function viaTarget(a) {
   return { x: b.x + dL.x * (1 - a.u) + dR.x * a.u, y: b.y + dL.y * (1 - a.u) + dR.y * a.u };
 }
 const cyc = i => ((i % N) + N) % N;
+const clampN = (v, a, b) => v < a ? a : v > b ? b : v;
 const cycDist = (a, b) => { const d = Math.abs(a - b) % N; return Math.min(d, N - d); };
 const inRange = (i, r) => r && cyc(i - r.i0) <= r.count;
 
@@ -495,11 +567,13 @@ function ropeLimit(maxPerSeg) {
   const mob = q => {
     if (q.P) return 1;
     const F = fingers[q.a.F];
-    return F.locked ? 0 : (F.drag ? 1 : 0.55);
+    return F.locked ? 0 : (F.drag || F.cam ? 1 : 0.55);
   };
-  for (let it = 0; it < 8; it++) {
-    for (let j = 0; j < pins.length; j++) {
-      const A = pins[j], B = pins[(j + 1) % pins.length];
+  const n = pins.length;
+  for (let it = 0; it < 14; it++) {
+    for (let jj = 0; jj < n; jj++) {
+      const j = (it & 1) ? n - 1 - jj : jj;
+      const A = pins[j], B = pins[(j + 1) % n];
       if (A === B) continue;
       if (A.a && B.a && A.a.F === B.a.F) continue;
       const gap = cyc(B.i - A.i) || N;
@@ -563,7 +637,7 @@ function physicsStep(h) {
 
   // Finger anchors: dragged → pointer, unlocked → spring home, locked → stay
   for (const F of fingers) {
-    if (F.drag) { F.x = F.tx; F.y = F.ty; }
+    if (F.drag || F.cam) { F.x = F.tx; F.y = F.ty; }
     else if (!F.locked) { F.x += (F.hx - F.x) * 0.07; F.y += (F.hy - F.y) * 0.07; }
   }
   for (const P of pinches) { P.x = P.tx; P.y = P.ty; }
@@ -641,8 +715,10 @@ function physicsStep(h) {
 
   // Crossing friction slips when the string around it is pulled too tight,
   // then slowly re-grips once tension drops.
+  const manip = pinches.length > 0 || fingers.some(F => F.drag || F.cam);
   for (const a of atts) {
     if (a.type !== 'v') continue;
+    if (!manip) { a.str = Math.min(1, (a.str ?? 1) + 0.01); continue; }
     let mx = 0;
     for (let s = -4; s < 4; s++) {
       const i = cyc(a.i + s), j = cyc(i + 1);
@@ -785,6 +861,7 @@ function finishMorph() {
   currentForm = M.key;
   buildPinMask(); updateWraps(); applyPins();
   ox.set(px); oy.set(py);
+  if (mode === 'guided' && STEPS.findIndex(s => s.form === M.key) < 0) { mode = 'free'; toast(`${fm.name} isn't part of the guided sequence — switched to Free Play`); }
   if (mode === 'guided') {
     const si = STEPS.findIndex(s => s.form === M.key);
     if (si >= 0) guided.step = si;
@@ -923,22 +1000,59 @@ canvas.addEventListener('pointerdown', e => {
     return;
   }
   // String pinch
+  const P = startPinch(pi, w);
+  if (P) pointers.set(e.pointerId, { type: 'pinch', P });
+});
+/* Shared by mouse/touch pinches and webcam pinch gestures */
+function startPinch(pi, w) {
   pushUndo();
   const attHit = atts.findIndex(a => a.type === 'f' && cycDist(a.i, pi) <= 2);
   if (attHit >= 0) {
     const F = fingers[atts[attHit].F];
-    if (F.locked) { toast(`${fingerLabel(F)} is pinned — unpin it to lift its loop`); undoStack.pop(); updateUndoBtn(); return; }
+    if (F.locked) { toast(`${fingerLabel(F)} is pinned — unpin it to lift its loop`); undoStack.pop(); updateUndoBtn(); return null; }
     atts.splice(attHit, 1);
     toast(`Lifted loop off ${fingerLabel(F)}`);
   }
   const viaHit = atts.findIndex(a => a.type === 'v' && cycDist(a.i, pi) <= 3);
   if (viaHit >= 0) atts.splice(viaHit, 1);
-  if (pinches.some(P => cycDist(P.i, pi) < 3)) { undoStack.pop(); updateUndoBtn(); return; }
+  if (pinches.some(P => cycDist(P.i, pi) < 3)) { undoStack.pop(); updateUndoBtn(); return null; }
   const P = { i: pi, x: px[pi], y: py[pi], tx: w.x, ty: w.y };
   pinches.push(P);
   liftStrand(pi);
-  pointers.set(e.pointerId, { type: 'pinch', P });
-});
+  return P;
+}
+function dropPinch(P, w, exclude) {
+  pinches = pinches.filter(q => q !== P);
+  // Guided pick?
+  if (mode === 'guided' && STEPS[guided.step].next) {
+    const st = STEPS[guided.step], nextH = FORMS[st.next].holder;
+    for (let k = 0; k < st.picks.length; k++) {
+      if (guided.done[k]) continue;
+      const pk = st.picks[k], F = fingerByCode(nextH, pk.to);
+      if (exclude && exclude.includes(F)) continue;
+      if (inRange(P.i, segRanges[pk.seg]) && Math.min(Math.hypot(F.x - w.x, F.y - w.y), Math.hypot(F.hx - w.x, F.hy - w.y)) < FR * 3.6) {
+        guided.done[k] = true;
+        attachLoop(P.i, F);
+        const left = guided.done.filter(d => !d).length;
+        toast(left ? `Nice! ${left} more to go` : 'Perfect — forming the next figure…');
+        if (!left) guided.timer = setTimeout(() => morphTo(st.next, { noUndo: false }), 650);
+        updateUI();
+        return;
+      }
+    }
+  }
+  let hit = null, bd = FR * 2.8;
+  for (const F of fingers) {
+    if (exclude && exclude.includes(F)) continue;
+    const d = Math.hypot(F.x - w.x, F.y - w.y);
+    if (d < bd) { bd = d; hit = F; }
+  }
+  if (hit) {
+    const r = attachLoop(P.i, hit);
+    if (r === true) toast(`Looped onto ${fingerLabel(hit)}`);
+    else if (r === false) toast('Too close to another loop on the string');
+  }
+}
 canvas.addEventListener('pointermove', e => {
   const rec = pointers.get(e.pointerId);
   const w = toWorld(e);
@@ -959,9 +1073,9 @@ canvas.addEventListener('pointermove', e => {
       return;
     }
     if (rec.moved && !rec.undone) { rec.undone = true; pushUndo(); }
-    rec.F.tx = w.x + rec.offx; rec.F.ty = w.y + rec.offy;
+    rec.F.tx = clampN(w.x + rec.offx, 10, worldW - 10); rec.F.ty = clampN(w.y + rec.offy, 10, worldH - 10);
   } else if (rec.type === 'pinch') {
-    rec.P.tx = w.x; rec.P.ty = w.y;
+    rec.P.tx = clampN(w.x, 10, worldW - 10); rec.P.ty = clampN(w.y, 10, worldH - 10);
   }
 });
 function endPointer(e, cancelled) {
@@ -986,32 +1100,8 @@ function endPointer(e, cancelled) {
     return;
   }
   if (rec.type === 'pinch') {
-    const P = rec.P;
-    pinches = pinches.filter(q => q !== P);
-    if (cancelled) return;
-    // Guided pick?
-    if (mode === 'guided' && STEPS[guided.step].next) {
-      const st = STEPS[guided.step], nextH = FORMS[st.next].holder;
-      for (let k = 0; k < st.picks.length; k++) {
-        if (guided.done[k]) continue;
-        const pk = st.picks[k], F = fingerByCode(nextH, pk.to);
-        if (inRange(P.i, segRanges[pk.seg]) && Math.min(Math.hypot(F.x - w.x, F.y - w.y), Math.hypot(F.hx - w.x, F.hy - w.y)) < FR * 3.6) {
-          guided.done[k] = true;
-          attachLoop(P.i, F);
-          const left = guided.done.filter(d => !d).length;
-          toast(left ? `Nice! ${left} more to go` : 'Perfect — forming the next figure…');
-          if (!left) guided.timer = setTimeout(() => morphTo(st.next, { noUndo: false }), 650);
-          updateUI();
-          return;
-        }
-      }
-    }
-    const hit = nearestFinger(w.x, w.y, FR * 2.8);
-    if (hit) {
-      const r = attachLoop(P.i, hit.F);
-      if (r === true) toast(`Looped onto ${fingerLabel(hit.F)}`);
-      else if (r === false) toast('Too close to another loop on the string');
-    }
+    if (cancelled) { pinches = pinches.filter(q => q !== rec.P); return; }
+    dropPinch(rec.P, w);
   }
 }
 canvas.addEventListener('pointerup', e => endPointer(e, false));
@@ -1247,6 +1337,10 @@ function drawFingerOverlays(now) {
       ctx.beginPath(); ctx.arc(F.x, F.y, FR + 8, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
       drawLock(F.x, F.y);
     }
+    if (F.cam && !F.drag) {
+      ctx.strokeStyle = 'rgba(90,220,255,0.85)'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(F.x, F.y, FR + 5, 0, TAU); ctx.stroke();
+    }
     if (F.drag) {
       ctx.strokeStyle = 'rgba(124,156,255,0.9)'; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.arc(F.x, F.y, FR + 6 + Math.sin(now / 120) * 1.5, 0, TAU); ctx.stroke();
@@ -1330,6 +1424,7 @@ function render(now) {
   drawString(now);
   drawFingerOverlays(now);
   drawGuides(now);
+  drawCamOverlay();
 }
 
 /* =====================================================================
@@ -1340,6 +1435,7 @@ const H = 1 / 120;
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   fpsAcc += dt; fpsN++;
+  camTick(now);
   if (morph) updateMorph(now);
   else {
     acc += dt;
@@ -1476,11 +1572,327 @@ document.querySelectorAll('#swatches .sw').forEach(b => b.addEventListener('clic
   document.querySelectorAll('#swatches .sw').forEach(x => x.classList.toggle('on', x === b));
 }));
 
+/* =====================================================================
+   WEBCAM HAND TRACKING
+   MediaPipe Hand Landmarker is loaded on demand (only when the user
+   presses "Use my real hands"); everything else stays dependency-free.
+   ===================================================================== */
+const MP_VER = '0.10.14';
+const MP_BASE = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VER}`;
+const MP_MODEL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
+const TIP = [4, 8, 12, 16, 20];
+const BONES = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+const cam = { on: false, loading: false, landmarker: null, stream: null, lastVT: -1, target: 'auto', ctl: new Map(), fps: 0, fpsT: 0, fpsN: 0, A: 4 / 3 };
+const camVideo = $('camVideo'), camCanvas = $('camCanvas'), camCtx = camCanvas.getContext('2d');
+
+function camStatus(msg, kind) { const el = $('camStatus'); el.textContent = msg; el.className = 'hint' + (kind ? ' ' + kind : ''); }
+function updateCamUI() {
+  const b = $('camBtn');
+  b.textContent = cam.loading ? '⏳ Starting camera…' : cam.on ? '⏹ Stop using my hands' : '📷 Use my real hands';
+  b.disabled = cam.loading;
+  $('camWrap').hidden = !cam.on;
+}
+async function startCam() {
+  if (cam.on || cam.loading) return;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    camStatus("This page can't reach a camera here. Open the file directly in Chrome, Edge, Safari or Firefox (or from GitHub Pages) and try again.", 'err');
+    return;
+  }
+  cam.loading = true; updateCamUI();
+  try {
+    camStatus('Asking for camera permission…');
+    cam.stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' }, audio: false });
+    camVideo.srcObject = cam.stream;
+    await camVideo.play();
+    if (!cam.landmarker) {
+      camStatus('Loading the hand-tracking model (about 8 MB, first time only)…');
+      const vision = await import(`${MP_BASE}/vision_bundle.mjs`);
+      const files = await vision.FilesetResolver.forVisionTasks(`${MP_BASE}/wasm`);
+      const opts = delegate => ({ baseOptions: { modelAssetPath: MP_MODEL, delegate }, runningMode: 'VIDEO', numHands: 4,
+                                  minHandDetectionConfidence: 0.5, minHandPresenceConfidence: 0.5, minTrackingConfidence: 0.5 });
+      try { cam.landmarker = await vision.HandLandmarker.createFromOptions(files, opts('GPU')); }
+      catch (_) { cam.landmarker = await vision.HandLandmarker.createFromOptions(files, opts('CPU')); }
+    }
+    cam.A = (camVideo.videoWidth || 640) / (camVideo.videoHeight || 480);
+    $('camWrap').style.aspectRatio = `${camVideo.videoWidth || 4} / ${camVideo.videoHeight || 3}`;
+    cam.on = true; cam.lastVT = -1;
+    camStatus('Tracking. Hold your hands up, palms toward the camera. Pinch thumb + index to grab a strand.', 'ok');
+    toast('Hand tracking on — your fingertips now move the pegs');
+  } catch (err) {
+    stopCam(true);
+    const n = err && err.name;
+    camStatus(n === 'NotAllowedError' || n === 'SecurityError'
+      ? 'Camera access was blocked. Allow the camera for this page (address-bar icon) and press the button again. Previews embedded in other sites usually cannot use the camera, so open the file directly.'
+      : n === 'NotFoundError' ? 'No camera was found on this device.'
+      : n === 'NotReadableError' ? 'The camera is busy in another app. Close it there and try again.'
+      : `Couldn't start hand tracking (${(err && err.message) || err}). The first run needs an internet connection to download the tracking model.`, 'err');
+  } finally { cam.loading = false; updateCamUI(); }
+}
+function stopCam(silent) {
+  cam.on = false;
+  if (cam.stream) cam.stream.getTracks().forEach(t => t.stop());
+  cam.stream = null; camVideo.srcObject = null;
+  for (const c of cam.ctl.values()) releaseHand(c);
+  cam.ctl.clear();
+  for (const F of fingers) F.cam = false;
+  if (!silent) camStatus('Camera off. Press the button to use your hands again.');
+  updateCamUI();
+}
+function releaseHand(c) {
+  if (c.pinch && pinches.includes(c.pinch)) dropPinch(c.pinch, { x: c.pinch.tx, y: c.pinch.ty }, [c.fs[0], c.fs[1]]);
+  c.pinch = null; c.pinching = false;
+  for (const F of c.fs) F.cam = false;
+}
+function camTick(now) {
+  if (!cam.on || !cam.landmarker || camVideo.readyState < 2) return;
+  if (camVideo.currentTime === cam.lastVT) return;
+  cam.lastVT = camVideo.currentTime;
+  let res;
+  try { res = cam.landmarker.detectForVideo(camVideo, now); } catch (_) { return; }
+  cam.fpsN++;
+  if (now - cam.fpsT > 1000) { cam.fps = cam.fpsN * 1000 / (now - cam.fpsT); cam.fpsN = 0; cam.fpsT = now; }
+  // mirror (selfie view) and make x aspect-correct so angles are true
+  const hands = (res.landmarks || []).map(lm => lm.map(q => ({ x: (1 - q.x) * cam.A, y: q.y })));
+  feedHands(hands, now);
+}
+/* Assign detected hands to simulator hands, then drive their fingertips. */
+function feedHands(hands, now) {
+  const A = cam.A;
+  const palm = h => { let x = 0, y = 0; for (const i of [0, 5, 9, 13, 17]) { x += h[i].x; y += h[i].y; } return { x: x / 5, y: y / 5 }; };
+  const items = hands.map(h => ({ h, c: palm(h) })).sort((a, b) => a.c.x - b.c.x);
+  const slots = [];
+  const pairUp = (list, p, x0, x1) => {
+    const mid = (x0 + x1) / 2, defL = x0 + (x1 - x0) * 0.3, defR = x0 + (x1 - x0) * 0.7;
+    if (list.length >= 2) { slots.push({ p, side: 'L', it: list[0], def: defL }); slots.push({ p, side: 'R', it: list[list.length - 1], def: defR }); }
+    else if (list.length === 1) { const L = list[0].c.x < mid; slots.push({ p, side: L ? 'L' : 'R', it: list[0], def: L ? defL : defR }); }
+  };
+  if (cam.target === 'both') {
+    pairUp(items.filter(it => it.c.x < A / 2), 1, 0, A / 2);
+    pairUp(items.filter(it => it.c.x >= A / 2), 2, A / 2, A);
+  } else {
+    const p = cam.target === 'auto' ? currentHolder() : +cam.target;
+    let list = items;
+    if (list.length > 2) list = list.slice().sort((a, b) => Math.abs(a.c.x - A / 2) - Math.abs(b.c.x - A / 2)).slice(0, 2).sort((a, b) => a.c.x - b.c.x);
+    pairUp(list, p, 0, A);
+  }
+  const seen = new Set();
+  for (const s of slots) { const key = s.p + s.side; seen.add(key); s.key = key; driveHand(s, now); }
+  for (const [key, c] of cam.ctl) if (!seen.has(key) && now - c.seen > 350) { releaseHand(c); cam.ctl.delete(key); }
+  cam.slots = slots;
+  drawCamPreview(hands, slots);
+}
+function nearestFreeParticle(x, y, maxD, skipFingers) {
+  let best = -1, bd = maxD * maxD;
+  const skip = atts.filter(a => a.type === 'f' && skipFingers.includes(fingers[a.F]));
+  for (let i = 0; i < N; i++) {
+    if (skip.some(a => cycDist(a.i, i) <= 3)) continue;
+    const dx = px[i] - x, dy = py[i] - y, d = dx * dx + dy * dy;
+    if (d < bd) { bd = d; best = i; }
+  }
+  return best;
+}
+function driveHand(s, now) {
+  const { p, side, key } = s, h = s.it.h, pc = s.it.c;
+  let c = cam.ctl.get(key);
+  const fs = [0, 1, 2, 3, 4].map(f => fingers[fingerIdx(p, side, f)]);
+  if (!c) { c = { fs, seen: now, pinch: null, pinching: false, tx: new Float32Array(5), ty: new Float32Array(5), init: false }; cam.ctl.set(key, c); }
+  c.seen = now;
+  // Hand frame: index knuckle → pinky knuckle is the near → far axis of the peg column
+  const a = h[5], b = h[17];
+  let ux = b.x - a.x, uy = b.y - a.y;
+  let span = Math.hypot(ux, uy);
+  const handLen = Math.hypot(h[9].x - h[0].x, h[9].y - h[0].y);
+  if (span < handLen * 0.35) {
+    // knuckle line seen edge-on: fall back to "perpendicular to the wrist→middle-knuckle direction"
+    const vx = h[9].x - h[0].x, vy = h[9].y - h[0].y, vl = Math.hypot(vx, vy) || 1;
+    const sgn = side === 'L' ? -1 : 1;
+    ux = -vy / vl * sgn; uy = vx / vl * sgn; span = Math.max(handLen * 0.6, 1e-3);
+  } else { ux /= span; uy /= span; }
+  const far = p === 1 ? -1 : 1;
+  const ang = Math.atan2(far, 0) - Math.atan2(uy, ux);
+  const co = Math.cos(ang), si = Math.sin(ang);
+  const I = fs[1], Pk = fs[4];
+  const sc = Math.hypot(Pk.hx - I.hx, Pk.hy - I.hy) / span * 1.1;
+  const kx = (a.x + b.x) / 2, ky = (a.y + b.y) / 2;
+  const midX = (I.hx + Pk.hx) / 2, midY = (I.hy + Pk.hy) / 2;
+  const offX = clampN((pc.x - s.def) * 700, -170, 170), offY = clampN((pc.y - 0.5) * 700, -220, 220);
+  const ro = regionOrigin(p);
+  const rx = [], ry = [];
+  let mx = 0;
+  for (let k = 0; k < 5; k++) {
+    const dx = h[TIP[k]].x - kx, dy = h[TIP[k]].y - ky;
+    rx[k] = (dx * co - dy * si) * sc; ry[k] = (dx * si + dy * co) * sc; mx += rx[k];
+  }
+  mx /= 5;
+  for (let k = 0; k < 5; k++) {
+    const tx = clampN(midX + (rx[k] - mx) * 0.35 + offX, ro.x + 25, ro.x + REG_W - 25);
+    const ty = clampN(midY + ry[k] + offY, ro.y + 25, ro.y + REG_H - 25);
+    if (!c.init) { c.tx[k] = tx; c.ty[k] = ty; } else { c.tx[k] += (tx - c.tx[k]) * 0.5; c.ty[k] += (ty - c.ty[k]) * 0.5; }
+    const F = fs[k];
+    if (F.locked || F.drag || morph) { F.cam = false; continue; }
+    F.cam = true; F.tx = c.tx[k]; F.ty = c.ty[k];
+  }
+  c.init = true;
+  // Pinch gesture: thumb tip meets index tip → grab the nearest strand; open → drop it
+  const pd = Math.hypot(h[4].x - h[8].x, h[4].y - h[8].y) / span;
+  const mxw = (c.tx[0] + c.tx[1]) / 2, myw = (c.ty[0] + c.ty[1]) / 2;
+  if (!c.pinching && pd < 0.3) {
+    c.pinching = true;
+    if (!morph) {
+      const pi = nearestFreeParticle(mxw, myw, 80, [fs[0], fs[1]]);
+      if (pi >= 0) c.pinch = startPinch(pi, { x: mxw, y: myw });
+    }
+  } else if (c.pinching && pd > 0.5) {
+    c.pinching = false;
+    if (c.pinch && pinches.includes(c.pinch)) dropPinch(c.pinch, { x: c.pinch.tx, y: c.pinch.ty }, [fs[0], fs[1]]);
+    c.pinch = null;
+  }
+  if (c.pinch) {
+    if (!pinches.includes(c.pinch)) c.pinch = null;
+    else { c.pinch.tx = mxw; c.pinch.ty = myw; }
+  }
+  c.pinchPt = c.pinching ? { x: mxw, y: myw } : null;
+}
+function drawCamPreview(hands, slots) {
+  const r = camCanvas.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1);
+  if (camCanvas.width !== Math.round(r.width * d)) { camCanvas.width = Math.round(r.width * d); camCanvas.height = Math.round(r.height * d); }
+  const W = camCanvas.width, Hh = camCanvas.height;
+  camCtx.clearRect(0, 0, W, Hh);
+  const col = new Map(slots.map(s => [s.it.h, s.p === 1 ? '#a9adff' : '#6fe8dc']));
+  for (const h of hands) {
+    const X = q => q.x / cam.A * W, Y = q => q.y * Hh;
+    camCtx.strokeStyle = col.get(h) || 'rgba(255,255,255,0.4)'; camCtx.lineWidth = 2 * d;
+    camCtx.beginPath();
+    for (const [i, j] of BONES) { camCtx.moveTo(X(h[i]), Y(h[i])); camCtx.lineTo(X(h[j]), Y(h[j])); }
+    camCtx.stroke();
+    camCtx.fillStyle = '#ffd65a';
+    for (const t of TIP) { camCtx.beginPath(); camCtx.arc(X(h[t]), Y(h[t]), 3.5 * d, 0, TAU); camCtx.fill(); }
+  }
+  $('camInfo').textContent = `${hands.length} hand${hands.length === 1 ? '' : 's'} · ${Math.round(cam.fps)} fps`;
+}
+function drawCamOverlay() {
+  if (!cam.on) return;
+  for (const c of cam.ctl.values()) {
+    if (!c.pinchPt) continue;
+    ctx.strokeStyle = c.pinch ? 'rgba(255,214,90,0.95)' : 'rgba(90,220,255,0.8)'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(c.pinchPt.x, c.pinchPt.y, 18, 0, TAU); ctx.stroke();
+  }
+}
+$('camBtn').addEventListener('click', () => cam.on ? stopCam() : startCam());
+$('camTarget').addEventListener('change', e => {
+  cam.target = e.target.value;
+  for (const c of cam.ctl.values()) releaseHand(c);
+  cam.ctl.clear();
+});
+
+/* =====================================================================
+   REAL STRING GUIDE
+   ===================================================================== */
+const GUIDE = [
+  { id: 'start', name: 'Getting started', sub: 'String, terms, tips', html: `
+    <h3>Getting started</h3>
+    <div class="chips"><span>Everyone</span><span>2 minutes</span></div>
+    <p>You need one loop of string about <b>1.5–2 m (5–6 ft)</b> around. Smooth, slightly stiff cord (nylon or a thick knitting yarn) works best. Tie the ends with a square knot, or melt nylon ends together, so the knot doesn't snag.</p>
+    <h4>The words every instruction uses</h4>
+    <dl>
+      <dt>Near / far</dt><dd>The string closest to you is <i>near</i>; the one away from you is <i>far</i>. With palms facing, the thumb side is near and the little-finger side is far.</dd>
+      <dt>Palm string</dt><dd>A string running across the inside of your hand.</dd>
+      <dt>Position 1</dt><dd>The loop on both thumbs and both little fingers, hands apart and palms facing.</dd>
+      <dt>Pick up from below</dt><dd>Slide the finger under the string and lift it up, then <i>return</i> (bring the finger back to its spot).</dd>
+      <dt>Release</dt><dd>Let a loop slip off the named finger(s).</dd>
+      <dt>Navajo</dt><dd>When a finger has two loops, lift the lower loop over the upper one and off the finger.</dd>
+    </dl>
+    <div class="tip">Keep gentle tension the whole time — most figures collapse if the string goes slack. Every figure here can also be tried in the simulator: press <b>Show in simulator</b>, or switch on <b>📷 Use my real hands</b> and play along on screen.</div>` },
+  { id: 'openA', name: 'Opening A', sub: '1 person · basic', sim: 'openA', html: `
+    <h3>Opening A</h3>
+    <div class="chips"><span>1 person</span><span>Basic</span><span>Start of most figures</span></div>
+    <p>The most common starting position in the world of string figures — dozens of figures begin here.</p>
+    <ol>
+      <li>Make <b class="fig">Position 1</b>: loop on both thumbs and both little fingers, hands apart, palms facing. One string runs thumb to thumb (near), one pinky to pinky (far), and one crosses each palm.</li>
+      <li>With your <b>right index</b>, pick up the <b>left palm string</b> from below and return.</li>
+      <li>With your <b>left index</b>, reach between the strings of the right index loop and pick up the <b>right palm string</b> from below. Return.</li>
+      <li>Spread your hands. That's <b class="fig">Opening A</b>: near string, far string, and two index loops crossing in the middle.</li>
+    </ol>` },
+  { id: 'cradle', name: "Cat's Cradle", sub: '2 people · classic game', sim: 'guided', html: `
+    <h3>Cat's Cradle (two-player game)</h3>
+    <div class="chips"><span>2 people</span><span>Easy</span><span>Take turns</span></div>
+    <p>Players take turns lifting the figure off each other's hands, making a new one each time. Most moves are a <b>pinch</b> (thumb and index of each hand grab the two X's where strings cross), a <b>pull out</b>, and a <b>scoop</b> over or under the straight side strings and up through the middle.</p>
+    <ol>
+      <li><b class="fig">The Cradle</b> (Player 1): drape the loop over the backs of both hands, then wrap it once more around each palm. With the right middle finger pick up the left palm string; with the left middle finger pick up the right palm string. Pull apart.</li>
+      <li><b class="fig">Soldier's Bed</b> (Player 2): pinch the two X's, pull them out past the sides, go <b>around and under</b> the outside straight strings, and push up through the middle. Spread thumbs and index fingers as Player 1 lets go.</li>
+      <li><b class="fig">Candles</b> (Player 1): pinch the X's, pull them out, go <b>over</b> the outside strings and down into the middle, then up. Spread.</li>
+      <li><b class="fig">Manger</b> (Player 2): hook your right little finger around the left inner string and your left little finger around the right inner string, and pull them apart. Dip thumbs and index fingers down into the two side triangles, swing under, and come up through the centre.</li>
+      <li><b class="fig">Diamonds</b> (Player 1): pinch the X's, pull out over the side strings, and push down into the centre and back up. Spread.</li>
+      <li><b class="fig">Cat's Eye</b> (Player 2): pinch the X's, pull out, go under the outside strings and up through the middle.</li>
+      <li><b class="fig">Fish in a Dish</b> (Player 1): put thumbs and index fingers down into the two triangles beside the eye, then scoop up through the centre.</li>
+    </ol>
+    <div class="tip">Names and exact moves vary from place to place. If a move collapses the string, try swapping "over" and "under" for that step — and if you finish on the Fish, keep going and invent your own.</div>` },
+  { id: 'ladder', name: "Jacob's Ladder", sub: '1 person · show-off', sim: 'ladder', html: `
+    <h3>Jacob's Ladder</h3>
+    <div class="chips"><span>1 person</span><span>Medium</span><span>Also called Osage Diamonds</span></div>
+    <p>The classic "wow" figure: a ladder of diamonds between your hands. Take it slowly the first time — step 9 is the one people get wrong.</p>
+    <ol>
+      <li>Make <b class="fig">Opening A</b>.</li>
+      <li><b>Release</b> your thumbs.</li>
+      <li>Thumbs go <b>under</b> all the strings and pick up the <b>far little-finger string</b> from below. Return.</li>
+      <li>Thumbs go <b>over</b> the near index string and pick up the <b>far index string</b> from below. Return.</li>
+      <li><b>Release</b> your little fingers.</li>
+      <li>Little fingers go <b>over</b> the near index string and pick up the <b>far thumb string</b> from below. Return.</li>
+      <li><b>Release</b> your thumbs.</li>
+      <li>Thumbs go <b>over</b> the index loops and pick up the <b>near little-finger string</b> from below. Return.</li>
+      <li>Thumbs pick up the <b>near index string</b> (now each thumb has two loops). <b>Navajo</b> the thumbs: lift the lower thumb loop over the upper one and off.</li>
+      <li>Put each <b>index finger down</b> into the small triangle next to the thumb.</li>
+      <li><b>Release</b> the little fingers while turning your palms away from you and spreading thumbs and index fingers. The ladder appears!</li>
+    </ol>
+    <div class="tip">If you get a tangle at the end, check step 9: the near index string goes onto the thumb, and only the <i>lower</i> thumb loop comes off.</div>` },
+  { id: 'cam', name: 'Play with the webcam', sub: 'Your hands on screen', html: `
+    <h3>Play with your hands on screen</h3>
+    <div class="chips"><span>Webcam</span><span>1 or 2 people</span></div>
+    <ol>
+      <li>Press <b>📷 Use my real hands</b> and allow the camera. The first time, a small tracking model downloads (about 8 MB), so you need to be online.</li>
+      <li>Hold both hands up, <b>palms toward the camera</b> and fingers spread, about a forearm's length away. The simulator shows hands from above, so your row of fingertips becomes the column of pegs: index nearest the middle of the screen, pinky farthest. Spread or squeeze your fingers to spread or squeeze the pegs, and move your hands to move them on screen.</li>
+      <li><b>Pinch</b> thumb and index together near a strand to grab it, move it over another fingertip, and <b>open</b> to loop it on. In Guided mode, drop it in the glowing ring to make the move.</li>
+      <li>Two people? Choose <b>Two people</b>: whoever is on the left of the camera is Player 1, the right is Player 2.</li>
+    </ol>
+    <div class="tip">Pinned fingers (🔒) ignore your real hands, so you can lock a hand in place and work with the other. Hand tracking runs entirely in your browser; no video leaves your device.</div>` }
+];
+const gNav = $('gNav'), gBody = $('gBody'), gModal = $('guideModal');
+let gCur = 'start', gLastFocus = null;
+function renderGuide() {
+  gNav.innerHTML = GUIDE.map(g => `<button data-g="${g.id}" class="${g.id === gCur ? 'on' : ''}">${g.name}<small>${g.sub}</small></button>`).join('');
+  const g = GUIDE.find(x => x.id === gCur);
+  let acts = '';
+  if (g.sim === 'guided') acts = `<button class="btn primary" data-act="guided">Practise in Guided mode</button>`;
+  else if (g.sim) acts = `<button class="btn primary" data-act="sim" data-f="${g.sim}">Show in simulator</button>`;
+  acts += cam.on ? '' : `<button class="btn" data-act="cam">📷 Use my real hands</button>`;
+  gBody.innerHTML = g.html + `<div class="acts">${acts}</div>`;
+  gBody.scrollTop = 0;
+}
+function openGuide(id) { if (id) gCur = id; gLastFocus = document.activeElement; renderGuide(); gModal.hidden = false; $('gClose').focus(); }
+function closeGuide() { gModal.hidden = true; if (gLastFocus && gLastFocus.focus) gLastFocus.focus(); }
+gNav.addEventListener('click', e => { const b = e.target.closest('button[data-g]'); if (b) { gCur = b.dataset.g; renderGuide(); } });
+gBody.addEventListener('click', e => {
+  const b = e.target.closest('button[data-act]'); if (!b) return;
+  if (b.dataset.act === 'sim') {
+    closeGuide();
+    if (mode === 'guided' && !STEPS.some(st => st.form === b.dataset.f)) mode = 'free';
+    morphTo(b.dataset.f);
+  } else if (b.dataset.act === 'guided') {
+    closeGuide(); mode = 'guided'; guided.step = 0; morphTo(STEPS[0].form);
+  } else if (b.dataset.act === 'cam') { closeGuide(); startCam(); }
+});
+$('guideBtn').addEventListener('click', () => openGuide());
+$('gClose').addEventListener('click', closeGuide);
+gModal.addEventListener('click', e => { if (e.target === gModal) closeGuide(); });
+
 window.addEventListener('keydown', e => {
+  if (!gModal.hidden) { if (e.key === 'Escape') closeGuide(); return; }
   if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); return; }
   if (e.key === 'r' || e.key === 'R') resetString();
   else if (e.key === 'l' || e.key === 'L') setLockMode(!lockMode);
+  else if (e.key === 'h' || e.key === 'H') { cam.on ? stopCam() : startCam(); }
+  else if (e.key === 'g' || e.key === 'G') openGuide();
   else if (e.key === ' ') { e.preventDefault(); if (mode === 'guided') autoStep(); }
 });
 
@@ -1508,7 +1920,7 @@ updateUI();
 requestAnimationFrame(t => { last = t; frame(t); });
 
 // expose a tiny API for debugging / automation
-window.cradle = { morphTo, undo, N, params,
+window.cradle = { morphTo, undo, N, params, feedHands: (h, t) => { cam.A = 4 / 3; feedHands(h, t ?? performance.now()); }, camState: () => [...cam.ctl.entries()].map(([k, c]) => ({ k, pinching: c.pinching, pinch: !!c.pinch, pt: c.pinchPt, tips: [...c.tx].map((x, j) => [Math.round(x), Math.round(c.ty[j])]) })),
   state: () => ({ mode, currentForm, step: guided.step, done: guided.done.slice(), atts: atts.length, crossings: crossings.length, stretch: stats.stretch, undo: undoStack.length }),
   toScreen: (x, y) => ({ x: x * view.s + view.ox, y: y * view.s + view.oy }),
   particle: i => ({ x: px[i], y: py[i] }),
