@@ -51,7 +51,7 @@
   #fx[hidden]{display:none}
   #fx h3{grid-column:1/-1;margin:2px 2px 4px;font-size:12px;letter-spacing:.06em;color:var(--muted);font-weight:700}
   #fx .chip{text-align:left}
-  #toast{position:fixed;left:50%;top:max(84px,calc(env(safe-area-inset-top) + 74px));transform:translate(-50%,-10px);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;
+  #toast{position:fixed;left:50%;top:max(104px,calc(env(safe-area-inset-top) + 94px));transform:translate(-50%,-10px);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;
     transition:opacity .25s,transform .25s;pointer-events:none;max-width:86vw;text-align:center}
   #toast.show{opacity:1;transform:translate(-50%,0)}
   #rec{position:absolute;left:50%;top:max(60px,calc(env(safe-area-inset-top) + 50px));transform:translateX(-50%);padding:6px 12px;border-radius:99px;
@@ -79,14 +79,14 @@
   #help{position:fixed;inset:0;display:grid;place-items:center;background:rgba(3,2,10,.6);padding:20px}
   #help[hidden]{display:none}
   #help .card{border-radius:20px;padding:20px}
-  #badge{position:fixed;left:50%;top:max(14px,env(safe-area-inset-top));transform:translate(-50%,-140%);display:flex;gap:12px;align-items:center;
+  #badge{position:fixed;left:50%;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 120px);top:auto;transform:translate(-50%,40px);opacity:0;display:flex;gap:12px;align-items:center;
     padding:12px 18px 12px 14px;border-radius:18px;background:linear-gradient(135deg,rgba(255,200,60,.95),rgba(255,110,200,.95));color:#1a0820;
     box-shadow:0 14px 50px rgba(255,140,80,.45);z-index:20;pointer-events:none}
   #badge span{font-size:32px}
   #badge small{display:block;font-size:11.5px;font-weight:700;opacity:.8}
   #badge b{font-size:18px}
   #badge.show{animation:badge 3.6s cubic-bezier(.2,1.4,.4,1)}
-  @keyframes badge{0%{transform:translate(-50%,-140%)}12%{transform:translate(-50%,0)}85%{transform:translate(-50%,0)}100%{transform:translate(-50%,-140%)}}
+  @keyframes badge{0%{transform:translate(-50%,40px);opacity:0}12%{transform:translate(-50%,0);opacity:1}85%{transform:translate(-50%,0);opacity:1}100%{transform:translate(-50%,40px);opacity:0}}
   .achs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px;margin-top:10px;text-align:left}
   .ach{border-radius:12px;padding:8px 10px;background:rgba(255,255,255,.05);border:1px solid var(--line);opacity:.45;font-size:12px;color:#cfc8f5}
   .ach.got{opacity:1;background:linear-gradient(135deg,rgba(255,200,60,.22),rgba(255,110,200,.2));border-color:rgba(255,210,120,.5)}
@@ -97,6 +97,65 @@
   @keyframes rainbow{to{filter:hue-rotate(360deg)}}
   #help .card{max-height:90vh;overflow-y:auto}
   @media (max-width:640px){#title{max-width:100vw;right:16px} #tools{top:auto;bottom:118px;max-width:none} #fx{top:auto;bottom:170px} #hint{bottom:auto;top:max(96px,calc(env(safe-area-inset-top) + 86px))} #toast{top:max(150px,calc(env(safe-area-inset-top) + 140px))}}
+
+  /* ---- modes, panels, landing (v4) ---- */
+  #figName{font-size:clamp(22px,3.4vw,38px)}
+  #figSub{font-size:13.5px}
+  #hud #title,#hud #tools,#hud .legend,#hud #modeBar{transition:opacity .5s}
+  #hud.idle #tools,#hud.idle .legend,#hud.idle #figSub{opacity:0;pointer-events:none}
+  #hud.idle #modeBar{opacity:.3}
+  #hud.idle #title{opacity:.55}
+  .modes{display:flex;gap:4px;padding:5px;border-radius:18px;overflow-x:auto;max-width:100%;scrollbar-width:none}
+  .modes::-webkit-scrollbar{display:none}
+  .modes button{flex:none;border:0;background:transparent;color:var(--ink);border-radius:14px;padding:8px 14px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:68px;min-height:52px}
+  .modes button i{font-style:normal;font-size:20px;line-height:1}
+  .modes button span{font-size:12px;font-weight:700;opacity:.8}
+  .modes button.on{background:linear-gradient(135deg,rgba(255,107,242,.5),rgba(107,245,255,.38));box-shadow:0 0 22px rgba(255,107,242,.35)}
+  .modes button.on span{opacity:1}
+  .modes button:focus-visible{outline:2px solid var(--accent2)}
+  .legend{justify-content:center;flex-wrap:wrap;overflow:visible}
+  .legend span{font-size:12.5px;padding:5px 10px;border-radius:99px;background:rgba(10,8,26,.62);border:1px solid var(--line);color:#e9e4ff;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);white-space:nowrap}
+  .panel{position:absolute;right:max(14px,env(safe-area-inset-right));top:calc(max(14px,env(safe-area-inset-top)) + 56px);border-radius:18px;padding:14px;
+    width:min(340px,calc(100vw - 28px));max-height:calc(100vh - 230px);overflow-y:auto}
+  .panel[hidden]{display:none}
+  .panel h3{margin:12px 2px 8px;font-size:12px;letter-spacing:.06em;color:var(--muted);font-weight:700;text-transform:uppercase}
+  .panel h3:first-child{margin-top:0}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px}
+  .grid.two{grid-template-columns:1fr 1fr}
+  .grid .chip{white-space:normal;text-align:center;line-height:1.2}
+  .chip.wide{width:100%;margin-top:8px}
+  .sl{display:block;margin:6px 2px 12px;font-size:13.5px}
+  .sl span{display:flex;justify-content:space-between;margin-bottom:6px}
+  .sl em{font-style:normal;color:var(--muted);font-variant-numeric:tabular-nums}
+  input[type=range]{width:100%;accent-color:#ff6bf2;height:28px}
+  .seg{display:flex;gap:4px;background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:12px;padding:4px}
+  .seg button{flex:1;border:0;background:transparent;color:var(--ink);border-radius:9px;padding:9px 6px;font-weight:700;font-size:13px;cursor:pointer;min-height:40px}
+  .seg button.on{background:linear-gradient(135deg,rgba(255,107,242,.55),rgba(107,245,255,.4))}
+  #coach{position:absolute;left:50%;top:max(16px,env(safe-area-inset-top));transform:translateX(-50%);border-radius:16px;padding:12px 16px;width:min(420px,calc(100vw - 28px));
+    display:flex;gap:12px;align-items:center;font-size:14.5px;line-height:1.35;z-index:5}
+  #coach[hidden]{display:none}
+  #coach i{font-style:normal;font-size:30px}
+  #coach b{display:block;font-size:15.5px}
+  #coach small{color:var(--muted)}
+  #coach .dots{display:flex;gap:4px;margin-top:6px}
+  #coach .dots s{width:18px;height:4px;border-radius:9px;background:rgba(255,255,255,.2);text-decoration:none}
+  #coach .dots s.on{background:linear-gradient(90deg,var(--accent2),var(--accent))}
+  #coach button{margin-left:auto;align-self:flex-start;background:none;border:0;color:var(--muted);cursor:pointer;font-size:12.5px;padding:4px}
+  #hero{position:fixed;inset:0;width:100%;height:100%;z-index:-1}
+  #splash{isolation:isolate}
+  #splash .card{background:radial-gradient(closest-side,rgba(5,3,15,.82),rgba(5,3,15,.55) 70%,transparent);padding:28px 22px;border-radius:32px}
+  .steps{list-style:none;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;padding:0;margin:22px 0 0}
+  .steps li{display:flex;align-items:center;gap:8px;font-size:14px;color:#ddd6ff}
+  .steps b{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:13px;color:#120626;background:linear-gradient(135deg,var(--accent2),var(--accent))}
+  .modecards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:26px 0 4px;text-align:left}
+  .modecards div{border-radius:14px;padding:12px;font-size:13px;color:#d8d2f7;line-height:1.4;background:rgba(16,12,36,.55);border:1px solid var(--line);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+  .modecards b{display:block;color:#fff;font-size:15px;margin:2px 0}
+  .modecards i{font-style:normal;font-size:22px}
+  #helpCard h2{margin:0 0 6px;font-size:22px}
+  .modehelp{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;text-align:left;margin-top:10px}
+  .modehelp div{border-radius:14px;padding:10px 12px;background:rgba(255,255,255,.05);border:1px solid var(--line);font-size:12.5px;color:#d8d2f7;line-height:1.5}
+  .modehelp b{display:block;color:#fff;font-size:14.5px;margin-bottom:2px}
+  @media (max-width:640px){.modes button{min-width:58px;padding:6px 8px} .panel{top:auto;bottom:150px} #tools{bottom:150px} #badge{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 210px)}}
   @media (prefers-reduced-motion:reduce){#title.pop{animation:none}}
 </style>
 </head>
@@ -108,54 +167,55 @@
   <div id="title"><div id="figName">Opening A</div><div id="figSub"></div></div>
   <div id="hint" class="glass"></div>
   <div id="rec">● REC</div>
+  <div id="coach" class="glass" hidden role="status" aria-live="polite"></div>
   <div id="tools">
-    <button class="round glass" id="bSound" title="Sound on/off (M)" aria-label="Sound">🔊</button>
-    <button class="round glass" id="bFx" title="Effects (E)" aria-label="Effects">✨</button>
+    <button class="round glass" id="bPick" title="Shapes &amp; styles (S)" aria-label="Shapes and styles">🎨</button>
+    <button class="round glass" id="bSet" title="Settings (E)" aria-label="Settings">⚙️</button>
     <button class="round glass" id="bShot" title="Photo with a 3-2-1 countdown (P)" aria-label="Photo">📸</button>
     <button class="round glass" id="bRec" title="Record a clip (R)" aria-label="Record">⏺</button>
-    <button class="round glass" id="bHelp" title="Moves (H)" aria-label="Help">?</button>
+    <button class="round glass" id="bSound" title="Sound on/off (M)" aria-label="Sound">🔊</button>
+    <button class="round glass" id="bHelp" title="Moves &amp; achievements (H)" aria-label="Help">?</button>
   </div>
-  <div id="fx" class="glass" hidden>
-    <h3>EFFECTS</h3>
-    <button class="chip glass" data-fx="trails">🌠 Trails</button>
-    <button class="chip glass" data-fx="kaleido">🔮 Kaleidoscope</button>
-    <button class="chip glass" data-fx="echo">👻 Echoes</button>
-    <button class="chip glass" data-fx="aura">🖐 Hand aura</button>
-    <button class="chip glass" data-fx="dust">✨ Stardust</button>
-    <button class="chip glass" data-fx="void">🌌 Void mode</button>
-    <button class="chip glass" data-fx="theremin">🎻 Theremin</button>
-    <button class="chip glass" data-fx="auto">🔁 Auto-cycle</button>
-    <h3>MAGIC</h3>
-    <button class="chip glass" data-fx="harp">🎵 Air harp</button>
-    <button class="chip glass" data-fx="stars">⭐ Star catcher</button>
-    <button class="chip glass" data-fx="rain">🌧 Rain</button>
-    <button class="chip glass" data-fx="flies">🪲 Fireflies</button>
-    <button class="chip glass" data-fx="paint">🖌 Light painting</button>
-    <button class="chip glass" id="bClearSky">🌠 Clear sky</button>
-    <h3>INSANE</h3>
-    <button class="chip glass" data-fx="tesla">⚡ Tesla arcs</button>
-    <button class="chip glass" data-fx="dragon">🐉 Spirit dragon</button>
-    <button class="chip glass" data-fx="beat">🥁 Beat mode</button>
-    <button class="chip glass" data-fx="glitch">📼 Glitch</button>
-    <button class="chip glass" data-fx="clones">👯 Clones</button>
-    <button class="chip glass" data-fx="antigrav">🙃 Anti-gravity</button>
-    <button class="chip glass insane" data-fx="insane">🤯 INSANE MODE</button>
+  <div id="sheet" class="panel glass" hidden>
+    <h3>Shape</h3><div class="grid" id="figGrid"></div>
+    <h3>Style</h3><div class="grid" id="styleGrid"></div>
+  </div>
+  <div id="settings" class="panel glass" hidden>
+    <h3>View</h3>
+    <label class="sl"><span>View size <em id="zv"></em></span><input type="range" id="zoom" min="70" max="110" step="1"></label>
+    <label class="sl"><span>Camera brightness <em id="dv"></em></span><input type="range" id="dim" min="10" max="90" step="1"></label>
+    <h3>Effects intensity</h3>
+    <div class="seg" id="intSeg"><button data-i="0.45">Calm</button><button data-i="1">Balanced</button><button data-i="1.6">Wild</button></div>
+    <h3>Look</h3>
+    <div class="grid two">
+      <button class="chip glass" data-v="trails">🌠 Trails</button>
+      <button class="chip glass" data-v="aura">🖐 Hand glow</button>
+      <button class="chip glass" data-v="dust">✨ Stardust</button>
+      <button class="chip glass" data-v="void">🌑 Hide camera</button>
+    </div>
+    <button class="chip glass wide" id="bClearSky">🌠 Clear constellations</button>
   </div>
   <div id="dock">
-    <div class="row" id="figRow" aria-label="Figures"></div>
-    <div class="row" id="styleRow" aria-label="Styles"></div>
+    <div class="row legend" id="legend" aria-label="Moves in this mode"></div>
+    <div class="modes glass" id="modeBar" role="tablist" aria-label="Modes"></div>
   </div>
 </div>
 
 <div id="help" hidden><div class="card glass" id="helpCard"></div></div>
 
 <div id="splash">
+  <canvas id="hero" aria-hidden="true"></canvas>
   <div class="card">
     <h1>String Theory</h1>
-    <p class="lead">A cat's cradle made of light, strung on <b>your own fingers</b>. Hold up both hands to the camera, palms facing it, fingers spread — the string stays on your fingertips whatever you do.</p>
-    <button class="big" id="start">✋ Start camera</button>
+    <p class="lead">Play cat's cradle with light. Your webcam tracks your real hands, and a glowing string stays on your fingertips while you twist, stretch and cast spells.</p>
+    <button class="big" id="start">✋ Start with my camera</button>
     <div id="status" role="status" aria-live="polite"></div>
-    <div id="moves" class="moves"></div>
+    <ol class="steps">
+      <li><b>1</b>Allow your camera</li>
+      <li><b>2</b>Hold up both hands, palms to the screen</li>
+      <li><b>3</b>Make a fist to change the shape</li>
+    </ol>
+    <div class="modecards" id="modeCards"></div>
     <div class="small">Hand tracking runs entirely in your browser (Google MediaPipe, downloaded once, about 8&nbsp;MB). Your video never leaves this device.</div>
   </div>
 </div>
@@ -257,7 +317,7 @@ resize();
 
 /* normalized (already mirrored) landmark → screen px, picture cover-fitted */
 function n2c(p) {
-  const sc = S.demo ? Math.min(S.W / S.vw, S.H / S.vh) * 1.15 : Math.max(S.W / S.vw, S.H / S.vh);
+  const sc = (S.demo ? Math.min(S.W / S.vw, S.H / S.vh) * 1.15 : Math.max(S.W / S.vw, S.H / S.vh)) * (S.zoom || 1);
   const dw = S.vw * sc, dh = S.vh * sc;
   return { x: (S.W - dw) / 2 + p.x * dw, y: (S.H - dh) / 2 + p.y * dh };
 }
@@ -399,12 +459,15 @@ function gestures(now) {
     if (!H.real) { H.hold = {}; H.pinch = false; continue; }
     const h = H.pts, pose = poseOf(h), twoFists = bothFists();
     for (const g of ['fist', 'peace', 'thumb', 'rock']) {
-      if (pose === g && !(g === 'fist' && (twoFists || Z.bh))) {
+      if (!allowed(g)) { H.hold[g] = 0; continue; }
+      if (pose === g && !(g === 'fist' && ((twoFists && allowed('hole')) || Z.bh))) {
         if (!H.hold[g]) H.hold[g] = now;
         else if (H.hold[g] > 0 && now - H.hold[g] > 520) {
           H.hold[g] = -1;
-          if (g === 'fist') setFigure(S.fig + 1, now);
-          else if (g === 'peace') setStyle(S.style + 1);
+          if (now - (S.gestT || 0) < 800) continue;      // one change at a time, even with two hands
+          S.gestT = now;
+          if (g === 'fist') { setFigure(S.fig + 1, now); coachEvent('fist'); }
+          else if (g === 'peace') { setStyle(S.style + 1); coachEvent('peace'); }
           else if (g === 'thumb') captureConstellation(now);
           else timeWarp(now);
         }
@@ -412,7 +475,7 @@ function gestures(now) {
     }
     H.pinch = Math.hypot(h[4].x - h[8].x, h[4].y - h[8].y) < palmSize(h) * (H.pinch ? 0.42 : 0.28);
     // flick a fingertip fast → pluck a note
-    if (H.prev && now - H.lastPluck > 140) {
+    if (allowed('flick') && H.prev && now - H.lastPluck > 140) {
       for (const tp of [8, 12, 16, 20]) {
         const sp = Math.hypot(h[tp].x - H.prev[tp].x, h[tp].y - H.prev[tp].y);
         if (sp > Math.max(28, palmSize(h) * 0.35)) {
@@ -425,11 +488,11 @@ function gestures(now) {
     }
   }
   // Clap: palms meet
-  if (S.bothReal && now > clapCool) {
+  if (allowed('clap') && S.bothReal && now > clapCool) {
     const a = palmC(hands.L.pts), b = palmC(hands.R.pts);
     if (Math.hypot(a.x - b.x, a.y - b.y) < (palmSize(hands.L.pts) + palmSize(hands.R.pts)) * 0.62) {
       clapCool = now + 900;
-      shockwave((a.x + b.x) / 2, (a.y + b.y) / 2, 1.2); S.hueShift += 70;
+      shockwave((a.x + b.x) / 2, (a.y + b.y) / 2, MODES[S.mode].id === 'cradle' ? 0.6 : 1.2); S.hueShift += 70;
       chord([0, 4, 7, 12], 0.5);
       Z.shake = Math.max(Z.shake, 12); Z.glitchT = now + 160;
       ACH.bump('clap', 10, 'clap10');
@@ -437,7 +500,7 @@ function gestures(now) {
     }
   }
   // Charge: pinch on both hands builds energy; letting go releases a supernova
-  const charging = S.bothReal && hands.L.pinch && hands.R.pinch;
+  const charging = allowed('charge') && S.bothReal && hands.L.pinch && hands.R.pinch;
   if (charging) { S.charge = Math.min(1, S.charge + 1 / 90); if (Math.random() < S.charge * 0.6) crackle(); }
   else if (chargeWasOn && S.charge > 0.25) supernova();
   else S.charge = Math.max(0, S.charge - 0.03);
@@ -447,7 +510,7 @@ function holdProgress(now) {
   let best = null;
   for (const side of ['L', 'R']) {
     const H = hands[side]; if (!H.real) continue;
-    for (const g of ['fist', 'peace', 'thumb', 'rock']) if (H.hold[g] > 0) best = { side, g, k: Math.min(1, (now - H.hold[g]) / 520) };
+    for (const g of ['fist', 'peace', 'thumb', 'rock']) if (allowed(g) && H.hold[g] > 0) best = { side, g, k: Math.min(1, (now - H.hold[g]) / 520) };
   }
   return best;
 }
@@ -545,7 +608,7 @@ function physics(W, now) {
 /* =====================================================================
    EFFECTS: sparks, shockwaves, supernova
    ===================================================================== */
-function spark(x, y, vx, vy, life, size, hue, kind) { if (S.sparks.length < (S.lowQ ? 450 : 800)) S.sparks.push({ x, y, vx, vy, life, max: life, size, hue, kind }); }
+function spark(x, y, vx, vy, life, size, hue, kind) { if (S.intensity < 1 && Math.random() > S.intensity) return; if (S.sparks.length < (S.lowQ ? 450 : 800)) S.sparks.push({ x, y, vx, vy, life, max: life, size, hue, kind }); }
 function shockwave(x, y, power) {
   S.waves.push({ x, y, r: 10, power, t: 0 });
   for (let i = 0; i < AN; i++) {
@@ -743,9 +806,18 @@ function drawCrossings(c, t, a) {
 function drawBackground(c, t) {
   const W = S.W, H = S.H;
   if (!S.demo && !S.fx.void && video.readyState >= 2) {
-    const sc = Math.max(W / S.vw, H / S.vh), dw = S.vw * sc, dh = S.vh * sc;
-    c.save(); c.translate(W, 0); c.scale(-1, 1); c.drawImage(video, (W - dw) / 2, (H - dh) / 2, dw, dh); c.restore();
-    c.fillStyle = 'rgba(6,3,20,0.52)'; c.fillRect(0, 0, W, H);
+    const sc = Math.max(W / S.vw, H / S.vh) * S.zoom, dw = S.vw * sc, dh = S.vh * sc, x0 = (W - dw) / 2, y0 = (H - dh) / 2;
+    if (S.zoom < 1) {                                   // zoomed out: the camera sits in a glowing frame
+      const g = c.createRadialGradient(W / 2, H / 2, 10, W / 2, H / 2, Math.max(W, H) * 0.8);
+      g.addColorStop(0, '#1a0f3a'); g.addColorStop(1, '#040209'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+      c.save(); c.shadowColor = 'rgba(255,107,242,0.35)'; c.shadowBlur = 40;
+      c.beginPath(); c.roundRect ? c.roundRect(Math.max(0, x0), Math.max(0, y0), Math.min(W, dw), Math.min(H, dh), 26) : c.rect(x0, y0, dw, dh);
+      c.fillStyle = '#000'; c.fill(); c.restore();
+      c.save(); c.beginPath(); c.roundRect ? c.roundRect(Math.max(0, x0), Math.max(0, y0), Math.min(W, dw), Math.min(H, dh), 26) : c.rect(x0, y0, dw, dh); c.clip();
+    } else c.save();
+    c.save(); c.translate(W, 0); c.scale(-1, 1); c.drawImage(video, x0, y0, dw, dh); c.restore();
+    c.fillStyle = `rgba(6,3,20,${S.dim})`; c.fillRect(0, 0, W, H);
+    c.restore();
   } else {
     const g = c.createRadialGradient(W / 2, H * 0.45, 10, W / 2, H * 0.45, Math.max(W, H) * 0.8);
     g.addColorStop(0, '#120a2e'); g.addColorStop(1, '#030208');
@@ -849,7 +921,7 @@ function drawEffects(c, t) {
 }
 function render(now) {
   const t = now / 1000, d = S.dpr;
-  const sx = (Math.random() - 0.5) * Z.shake, sy = (Math.random() - 0.5) * Z.shake;
+  const sh = Z.shake * S.intensity, sx = (Math.random() - 0.5) * sh, sy = (Math.random() - 0.5) * sh;
   ctx.setTransform(d, 0, 0, d, sx * d, sy * d);
   ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   drawBackground(ctx, t);
@@ -1199,7 +1271,10 @@ function lasers(now, sf) {
   Z.beams = [];
   for (const side of ['L', 'R']) {
     const H = hands[side];
-    const on = H.real && !S.demo && isPoint(H.pts);
+    // pointing must be held briefly before the laser fires (no accidental zaps)
+    const pointing = H.real && !S.demo && isPoint(H.pts);
+    if (pointing) { if (!H.pointSince) H.pointSince = now; } else H.pointSince = 0;
+    const on = pointing && now - H.pointSince > 250;
     if (on && !Z.laserOn[side]) { zap(0.12); voice(220, 0.08, 0.3, 'sawtooth'); }
     Z.laserOn[side] = on;
     if (!on) continue;
@@ -1321,7 +1396,9 @@ function fireworks(now) {
     if (!H.real || S.demo) { H.lastPose = null; continue; }
     const pose = poseOf(H.pts);
     if (pose === 'fist' && H.lastPose !== 'fist') H.fistAt = now;
-    if (H.lastPose === 'fist' && pose === 'open' && now - (H.fistAt || 0) < 1600 && !Z.bh && now > (H.fwCool || 0)) {
+    // a quick snap (fist held briefly, then opened) — a long fist hold changes the shape instead
+    const held = now - (H.fistAt || 0);
+    if (H.lastPose === 'fist' && pose === 'open' && held > 90 && held < 500 && !Z.bh && now > (H.fwCool || 0)) {
       H.fwCool = now + 500;
       for (const tp of [8, 12, 16]) {
         const p = H.pts[tp];
@@ -1382,7 +1459,7 @@ function drawPortals(c, t) {
 
 /* --- tesla arcs between the fingertips of both hands --- */
 function drawTesla(c, now) {
-  if (!(S.fx.tesla || STYLES[S.style].id === 'electric') || !hands.L.pts || !hands.R.pts) return;
+  if (!S.fx.tesla || !hands.L.pts || !hands.R.pts) return;
   c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
   for (const tl of TIPS) {
     if (Math.random() < 0.45) continue;
@@ -1511,7 +1588,7 @@ function drawClones(c, d, t) {
   });
 }
 function glitch(c, now) {
-  const on = Z.glitchT > now || (S.fx.glitch && Math.random() < 0.12);
+  const on = (Z.glitchT > now && S.intensity >= 1) || (S.fx.glitch && Math.random() < 0.12 * S.intensity);
   if (!on) return;
   c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
   const W = cvs.width, H = cvs.height;
@@ -1538,7 +1615,11 @@ function setInsane(on) {
 }
 
 function insaneTick(now, sf, t) {
-  lasers(now, sf); blackHole(now, sf); fireworks(now); portals(now); dragonTick(now, sf, t); beatTick(now);
+  if (allowed('laser')) lasers(now, sf); else Z.beams = [];
+  if (allowed('hole')) blackHole(now, sf);
+  if (allowed('fireworks')) fireworks(now);
+  if (allowed('portal')) portals(now); else Z.portals = {};
+  dragonTick(now, sf, t); beatTick(now);
   Z.beat = Math.max(0, Z.beat - 0.07);
   Z.shake *= 0.86;
 }
@@ -1583,6 +1664,7 @@ function frame(now) {
     if (S.demo && now - (S.demoFx || 0) > 4200) { S.demoFx = now; if (Math.random() < 0.4) shockwave(S.W / 2, S.H * 0.55, 0.8); }
   }
   thereminTick();
+  coachTick(now); idleTick(now);
   render(now);
   frameN++;
   const hint = S.demo ? ''
@@ -1596,74 +1678,186 @@ function frame(now) {
 requestAnimationFrame(frame);
 
 /* =====================================================================
-   UI
+   UI — modes, panels, coaching, landing animation
    ===================================================================== */
 let toastT;
-function toast(m) { const el = $('toast'); el.textContent = m; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 1600); }
-const MOVES = [
-  ['✊', 'Make a fist', 'Hold it for half a second to switch to the next figure.'],
-  ['✌️', 'Peace sign', 'Hold it to change style: neon, electric, silk, fire, galaxy, chroma.'],
-  ['👏', 'Clap', 'Bring your palms together for a shockwave.'],
-  ['🤏', 'Pinch both hands', 'Hold to charge up energy, then let go for a supernova.'],
-  ['👍', 'Thumbs up', 'Hold it to freeze your figure into the sky as a constellation.'],
-  ['🤘', 'Rock on', 'Hold it for a 4-second time warp — everything goes slow-motion.'],
-  ['🎵', 'Strum the string', 'Sweep a free fingertip across the string to play it like a harp.'],
-  ['👆', 'Flick a finger', 'A quick flick plucks a note — higher on screen, higher note.'],
-  ['👉', 'Point', 'Point your index finger to fire a laser. It bounces off the edges and burns through stars.'],
-  ['✊✊', 'Two fists', 'Hold both fists to open a black hole that swallows everything. Open your hands — BOOM.'],
-  ['🖐', 'Burst open', 'Snap a fist open to launch fireworks from your fingertips.'],
-  ['👌', 'OK sign', 'Opens a swirling portal that sucks in the sparks.'],
-  ['🙌', 'Just play', 'Stretch, twist, wave — the string never falls off your fingers.']
-];
-const movesHtml = MOVES.map(m => `<div class="move glass"><i>${m[0]}</i><b>${m[1]}</b>${m[2]}</div>`).join('');
-$('moves').innerHTML = movesHtml;
-$('helpCard').innerHTML = `<h2 style="margin:0 0 4px;font-size:24px">Moves</h2><div class="moves" style="margin-top:12px">${movesHtml}</div>
-  <h2 style="margin:18px 0 0;font-size:20px">Achievements <span id="achCount" style="font-size:14px;color:#cfc8f5"></span></h2><div class="achs" id="achList"></div>
-  <p class="small">Keys: ← → figure · S style · E effects · M sound · P photo · R record · I insane mode · Esc closes panels</p><button class="big" id="helpClose" style="margin-top:12px">Got it</button>`;
-$('helpClose').addEventListener('click', () => { $('help').hidden = true; });
-renderAch();
-$('help').addEventListener('click', e => { if (e.target === $('help')) $('help').hidden = true; });
+function toast(m) { const el = $('toast'); el.textContent = m; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 1700); }
 
-function renderChips() {
-  $('figRow').innerHTML = FIGS.map((f, i) => `<button class="chip glass${i === S.fig ? ' on' : ''}" data-f="${i}">${f.name}</button>`).join('');
-  $('styleRow').innerHTML = STYLES.map((s, i) => `<button class="chip glass${i === S.style ? ' on' : ''}" data-s="${i}">${s.icon} ${s.name}</button>`).join('');
-  document.querySelectorAll('#fx [data-fx]').forEach(b => b.classList.toggle('on', !!S.fx[b.dataset.fx]));
-  $('bSound').textContent = S.sound ? '🔊' : '🔇';
-  const on = $('figRow').querySelector('.on');
-  if (on) { const r = $('figRow'); r.scrollLeft = on.offsetLeft - r.clientWidth / 2 + on.clientWidth / 2; }
+/* One mode at a time: each mode switches on only its own gestures + effects,
+   so nothing fires by accident ("Midas touch"). */
+const ALL_G = ['fist', 'peace', 'clap', 'flick', 'thumb', 'rock', 'hole', 'charge', 'portal', 'laser', 'fireworks'];
+const MODE_FX = ['harp', 'flick', 'theremin', 'beat', 'flies', 'stars', 'dragon', 'tesla', 'kaleido', 'clones', 'glitch', 'rain', 'paint', 'echo', 'antigrav'];
+const MODES = [
+  { id: 'cradle', name: 'Cradle', icon: '🧶', desc: 'Calm string figures on your fingers.',
+    fx: { harp: true }, g: ['fist', 'peace', 'clap'],
+    tips: ['✊ hold · next shape', '✌️ hold · next style', '👏 clap · ripple', '🎵 strum with a free finger'] },
+  { id: 'music', name: 'Music', icon: '🎵', desc: 'Your hands are the instrument.',
+    fx: { harp: true, theremin: true, paint: true }, g: ['fist', 'peace', 'clap', 'flick'],
+    tips: ['🎵 strum the string', '👆 flick a finger · note', '↔️ hands apart · pitch', '↕️ raise hands · brighter'] },
+  { id: 'cosmos', name: 'Cosmos', icon: '🌌', desc: 'Black holes, supernovas and constellations.',
+    fx: { flies: true }, g: ['fist', 'peace', 'clap', 'thumb', 'rock', 'hole', 'charge', 'portal'],
+    tips: ['✊✊ hold · black hole', '🤏🤏 pinch both · supernova', '👍 hold · constellation', '🤘 hold · time warp', '👌 · portal'] },
+  { id: 'arcade', name: 'Arcade', icon: '⭐', desc: 'Catch falling stars. Lasers allowed.',
+    fx: { stars: true, dragon: true }, g: ['fist', 'peace', 'clap', 'laser'],
+    tips: ['⭐ sweep the string through stars', '👉 point & hold · laser', '🐉 the dragon helps'] },
+  { id: 'party', name: 'Party', icon: '🎉', desc: 'Beat on. Fireworks and lightning.',
+    fx: { beat: true, tesla: true }, g: ['fist', 'peace', 'clap', 'fireworks'],
+    tips: ['✊→🖐 snap open · fireworks', '⚡ fingertips close · lightning', '↕️ hands · bassline', '👏 clap · drop'] },
+  { id: 'chaos', name: 'Chaos', icon: '🤯', desc: 'Everything at once. You asked for it.',
+    fx: Object.fromEntries(MODE_FX.filter(k => k !== 'antigrav').map(k => [k, true])), g: ALL_G,
+    tips: ['🤯 every move works', '⚠️ intense flashing'] }
+];
+S.G = new Set();
+S.mode = 0;
+const allowed = g => S.G.has(g);
+function setMode(i, quiet) {
+  S.mode = ((i % MODES.length) + MODES.length) % MODES.length;
+  const M = MODES[S.mode];
+  for (const k of MODE_FX) S.fx[k] = !!M.fx[k];
+  S.G = new Set(M.g);
+  // tidy up anything the old mode left behind
+  if (Z.bh && !allowed('hole')) { Z.bh = null; if (Z.rumble) { try { Z.rumble.o.stop(); } catch (_) {} Z.rumble = null; } }
+  Z.beams = []; Z.portals = {}; Z.B.next = 0;
+  if (!S.fx.stars) X.stars = []; else { X.score = 0; X.combo = 0; }
+  if (!S.fx.flies) X.flies = [];
+  if (!S.fx.dragon) Z.dragon = null;
+  S.echoes = [];
+  if (M.id === 'chaos') { Z.shake = 14 * S.intensity; Z.glitchT = performance.now() + 500; S.flash = 0.8; ACH.unlock('insane'); boom(0.8); }
+  if (!quiet) { toast(`${M.icon} ${M.name} — ${M.desc}`); chime(); coachEvent('mode'); }
+  renderUI();
 }
-$('figRow').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b) setFigure(+b.dataset.f); });
-$('styleRow').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (b) setStyle(+b.dataset.s); });
-$('fx').addEventListener('click', e => {
-  const b = e.target.closest('[data-fx]'); if (!b) return;
-  const k = b.dataset.fx;
-  if (k === 'insane') { audioInit(); setInsane(!S.fx.insane); return; }
-  S.fx[k] = !S.fx[k];
-  if (k === 'beat') { audioInit(); Z.B.next = 0; if (S.fx.beat) toast('🥁 Beat mode — raise your hands to open the filter'); }
-  if (k === 'dragon' && S.fx.dragon) toast('🐉 The dragon follows your finger — and loves stars');
-  if (k === 'tesla' && S.fx.tesla) toast('⚡ Bring your fingertips close together');
-  if (k === 'echo') S.echoes = [];
+
+/* ---------- settings (remembered) ---------- */
+const PREF_KEY = 'stringTheoryPrefs';
+S.zoom = 0.9; S.dim = 0.5; S.intensity = 1;
+try { const P = JSON.parse(localStorage.getItem(PREF_KEY) || '{}');
+      if (P.zoom) S.zoom = P.zoom; if (P.dim != null) S.dim = P.dim; if (P.intensity) S.intensity = P.intensity;
+      for (const k of ['trails', 'aura', 'dust', 'void']) if (P[k] != null) S.fx[k] = P[k]; if (P.sound != null) S.sound = P.sound; } catch (_) {}
+function savePrefs() {
+  try { localStorage.setItem(PREF_KEY, JSON.stringify({ zoom: S.zoom, dim: S.dim, intensity: S.intensity, sound: S.sound,
+                                                     trails: S.fx.trails, aura: S.fx.aura, dust: S.fx.dust, void: S.fx.void })); } catch (_) {}
+}
+
+function renderUI() {
+  const M = MODES[S.mode];
+  $('modeBar').innerHTML = MODES.map((m, i) => `<button role="tab" aria-selected="${i === S.mode}" class="${i === S.mode ? 'on' : ''}" data-m="${i}" title="${m.desc} (${i + 1})"><i>${m.icon}</i><span>${m.name}</span></button>`).join('');
+  $('legend').innerHTML = M.tips.map(t => `<span>${t}</span>`).join('');
+  $('figGrid').innerHTML = FIGS.map((f, i) => `<button class="chip glass${i === S.fig ? ' on' : ''}" data-f="${i}">${f.name}</button>`).join('');
+  $('styleGrid').innerHTML = STYLES.map((s, i) => `<button class="chip glass${i === S.style ? ' on' : ''}" data-s="${i}">${s.icon} ${s.name}</button>`).join('');
+  document.querySelectorAll('#settings [data-v]').forEach(b => b.classList.toggle('on', !!S.fx[b.dataset.v]));
+  document.querySelectorAll('#intSeg button').forEach(b => b.classList.toggle('on', +b.dataset.i === S.intensity));
+  $('zoom').value = Math.round(S.zoom * 100); $('zv').textContent = `${Math.round(S.zoom * 100)}%`;
+  $('dim').value = Math.round((1 - S.dim) * 100); $('dv').textContent = `${Math.round((1 - S.dim) * 100)}%`;
+  $('bSound').textContent = S.sound ? '🔊' : '🔇';
+}
+const renderChips = renderUI;             // older code calls renderChips()
+
+$('modeBar').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (b) { audioInit(); setMode(+b.dataset.m); } });
+$('figGrid').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b) setFigure(+b.dataset.f); });
+$('styleGrid').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (b) setStyle(+b.dataset.s); });
+document.querySelectorAll('#settings [data-v]').forEach(b => b.addEventListener('click', () => {
+  const k = b.dataset.v; S.fx[k] = !S.fx[k];
   if (k === 'trails') { trx.setTransform(1, 0, 0, 1, 0, 0); trx.clearRect(0, 0, tr.width, tr.height); }
-  if (k === 'theremin' && S.fx.theremin) toast('🎻 Move your hands apart and together to play');
-  if (k === 'harp' && S.fx.harp) toast('🎵 Sweep a free fingertip across the string to pluck it');
-  if (k === 'stars') { X.stars = []; X.score = 0; X.combo = 0; if (S.fx.stars) toast('⭐ Catch the falling stars with your string!'); }
-  if (k === 'rain') X.drops = [];
-  if (k === 'flies') X.flies = [];
-  S.autoT = performance.now();
-  renderChips();
-});
-$('bFx').addEventListener('click', () => { $('fx').hidden = !$('fx').hidden; });
-$('bSound').addEventListener('click', () => { S.sound = !S.sound; audioInit(); renderChips(); });
+  savePrefs(); renderUI();
+}));
+$('intSeg').addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (!b) return; S.intensity = +b.dataset.i; savePrefs(); renderUI(); toast(`Effects: ${b.textContent}`); });
+$('zoom').addEventListener('input', e => { S.zoom = +e.target.value / 100; S.started = false; hands.L.pts = hands.R.pts = null; savePrefs(); renderUI(); });
+$('dim').addEventListener('input', e => { S.dim = 1 - +e.target.value / 100; savePrefs(); renderUI(); });
+const panels = ['sheet', 'settings'];
+function togglePanel(id) { for (const p of panels) $(p).hidden = p === id ? !$(p).hidden : true; }
+$('bPick').addEventListener('click', () => togglePanel('sheet'));
+$('bSet').addEventListener('click', () => togglePanel('settings'));
+$('bSound').addEventListener('click', () => { S.sound = !S.sound; audioInit(); savePrefs(); renderUI(); });
 $('bHelp').addEventListener('click', () => { $('help').hidden = false; $('helpClose').focus(); });
 $('start').addEventListener('click', startCamera);
+$('bClearSky').addEventListener('click', () => { X.consts = []; toast('Sky cleared'); });
 
+/* ---------- help: every mode's moves + achievements ---------- */
+$('helpCard').innerHTML = `<h2>Modes &amp; moves</h2>
+  <div class="modehelp">${MODES.map(m => `<div><b>${m.icon} ${m.name}</b>${m.desc}<br>${m.tips.join('<br>')}</div>`).join('')}</div>
+  <p class="small" style="text-align:left">In every mode: hold ✊ for the next shape, hold ✌️ for the next style, and the string never falls off your fingers. Gestures fire only after you hold them, so normal hand movement won't set anything off.</p>
+  <h2 style="margin-top:18px">Achievements <span id="achCount" style="font-size:14px;color:#cfc8f5"></span></h2><div class="achs" id="achList"></div>
+  <p class="small">Keys: 1–6 modes · ← → shape · S style · E settings · M sound · P photo · R record · Esc closes panels</p>
+  <button class="big" id="helpClose" style="margin-top:8px">Got it</button>`;
+$('helpClose').addEventListener('click', () => { $('help').hidden = true; });
+$('help').addEventListener('click', e => { if (e.target === $('help')) $('help').hidden = true; });
+renderAch();
+$('modeCards').innerHTML = MODES.map(m => `<div><i>${m.icon}</i><b>${m.name}</b>${m.desc}</div>`).join('');
+
+/* ---------- first-run coaching: one task at a time ---------- */
+const COACH = [
+  { icon: '🙌', title: 'Hold up both hands', sub: 'Palms toward the screen, fingers spread.' },
+  { icon: '✊', title: 'Make a fist and hold it', sub: 'That changes the shape.' },
+  { icon: '✌️', title: 'Now hold a peace sign', sub: 'That changes the style.' },
+  { icon: '🌌', title: 'Pick a mode at the bottom', sub: 'Each mode has its own powers.' },
+  { icon: '✨', title: "You're a natural", sub: 'Tap ? any time to see every move.' }
+];
+let coach = { step: -1, t: 0 };
+try { if (!localStorage.getItem('stringTheoryCoached')) coach.step = 0; } catch (_) { coach.step = 0; }
+function renderCoach() {
+  const el = $('coach');
+  if (coach.step < 0 || S.demo) { el.hidden = true; return; }
+  const c = COACH[coach.step];
+  el.hidden = false;
+  el.innerHTML = `<i>${c.icon}</i><div><b>${c.title}</b><small>${c.sub}</small><div class="dots">${COACH.slice(0, 4).map((_, i) => `<s class="${i <= coach.step ? 'on' : ''}"></s>`).join('')}</div></div><button id="coachSkip">Skip</button>`;
+  $('coachSkip').onclick = endCoach;
+}
+function endCoach() { coach.step = -1; try { localStorage.setItem('stringTheoryCoached', '1'); } catch (_) {} renderCoach(); }
+function advanceCoach() {
+  coach.step++; coach.t = performance.now();
+  [19, 24].forEach((s, k) => voice(hz(s), 0.08, 0.8, 'sine', k * 0.08));
+  if (coach.step >= COACH.length - 1) { renderCoach(); setTimeout(endCoach, 2600); return; }
+  renderCoach();
+}
+function coachEvent(kind) {
+  if (coach.step === 1 && kind === 'fist') advanceCoach();
+  else if (coach.step === 2 && kind === 'peace') advanceCoach();
+  else if (coach.step === 3 && kind === 'mode') advanceCoach();
+}
+function coachTick(now) {
+  if (coach.step === 0) { if (S.bothReal) { if (!coach.t) coach.t = now; else if (now - coach.t > 900) advanceCoach(); } else coach.t = 0; }
+}
+
+/* ---------- immersive: hide the chrome while you play ---------- */
+let lastAct = performance.now();
+['pointermove', 'pointerdown', 'keydown', 'touchstart'].forEach(ev => window.addEventListener(ev, () => { lastAct = performance.now(); }, { passive: true }));
+function idleTick(now) {
+  const idle = S.bothReal && now - lastAct > 4000 && $('sheet').hidden && $('settings').hidden && $('help').hidden && coach.step < 0;
+  $('hud').classList.toggle('idle', idle);
+}
+
+/* ---------- landing animation: strings of light weaving ---------- */
+const hero = $('hero'), hx = hero.getContext('2d');
+function heroTick(now) {
+  if ($('splash').hidden) return;
+  const d = Math.min(2, window.devicePixelRatio || 1), W = window.innerWidth, H = window.innerHeight;
+  if (hero.width !== Math.round(W * d)) { hero.width = Math.round(W * d); hero.height = Math.round(H * d); }
+  hx.setTransform(d, 0, 0, d, 0, 0);
+  hx.fillStyle = 'rgba(5,3,15,0.25)'; hx.fillRect(0, 0, W, H);
+  hx.globalCompositeOperation = 'lighter'; hx.lineCap = 'round';
+  const t = now / 1000;
+  for (let k = 0; k < 5; k++) {
+    const hue = (180 + k * 35 + t * 20) % 360;
+    hx.beginPath();
+    for (let i = 0; i <= 120; i++) {
+      const u = i / 120, x = W * (0.08 + 0.84 * u);
+      const y = H * 0.82 + Math.sin(u * Math.PI * (2 + k * 0.5) + t * (0.6 + k * 0.15) + k) * H * (0.06 + k * 0.02) * Math.sin(u * Math.PI);
+      i ? hx.lineTo(x, y) : hx.moveTo(x, y);
+    }
+    hx.strokeStyle = `hsla(${hue},100%,60%,0.10)`; hx.lineWidth = 14; hx.stroke();
+    hx.strokeStyle = `hsla(${hue},100%,75%,0.55)`; hx.lineWidth = 1.6; hx.stroke();
+  }
+  hx.globalCompositeOperation = 'source-over';
+}
+(function heroLoop(now) { heroTick(now); if (!$('splash').hidden) requestAnimationFrame(heroLoop); })(performance.now());
+
+/* ---------- photos & clips ---------- */
 function inFrame() { try { return window.self !== window.top; } catch (_) { return true; } }
 function download(blob, name) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
 $('bShot').addEventListener('click', startCountdownShot);
-$('bClearSky').addEventListener('click', () => { X.consts = []; toast('Sky cleared'); });
 let recorder = null, recStop = null;
 $('bRec').addEventListener('click', () => {
   if (recorder) { recorder.stop(); return; }
@@ -1687,26 +1881,27 @@ $('bRec').addEventListener('click', () => {
 
 window.addEventListener('keydown', e => {
   if (!S.running) return;
+  if (e.target && e.target.tagName === 'INPUT') return;
   const k = e.key.toLowerCase();
-  if (k === 'escape') { $('help').hidden = true; $('fx').hidden = true; }
+  if (k === 'escape') { $('help').hidden = true; togglePanel(null); }
+  else if (k >= '1' && k <= '6') { audioInit(); setMode(+k - 1); }
   else if (k === 'arrowright' || k === ' ') { e.preventDefault(); setFigure(S.fig + 1); }
   else if (k === 'arrowleft') setFigure(S.fig - 1);
   else if (k === 's') setStyle(S.style + 1);
-  else if (k === 'e') $('fx').hidden = !$('fx').hidden;
+  else if (k === 'e') togglePanel('settings');
   else if (k === 'm') $('bSound').click();
   else if (k === 'p') $('bShot').click();
   else if (k === 'r') $('bRec').click();
   else if (k === 'h' || k === '?') $('help').hidden = !$('help').hidden;
-  else if (k === 'i') { audioInit(); setInsane(!S.fx.insane); }
 });
 
 function enterApp() {
   $('splash').hidden = true; $('hud').hidden = false;
   S.running = true; S.started = false; S.sparks = []; S.waves = []; S.echoes = [];
   hands.L = mkHand(); hands.R = mkHand();
-  renderChips();
+  setMode(0, true);
   $('figName').textContent = FIGS[S.fig].name; $('figSub').textContent = FIGS[S.fig].sub;
-  if (!S.demo) toast('Hold up both hands — palms toward the camera');
+  renderCoach();
 }
 
 // automation hooks used by the automated tests
@@ -1714,7 +1909,7 @@ window.ST = {
   S, hands, FIGS, STYLES, synthHand,
   demo() { S.demo = true; S.fx.auto = false; S.vw = 1280; S.vh = 720; enterApp(); },
   live(list) { S.demo = false; rawHands = list; if (!S.running) enterApp(); },
-  X, Z, ACH, timeWarp, captureConstellation, setInsane,
+  X, Z, ACH, timeWarp, captureConstellation, setInsane, setMode: i => setMode(i), MODES, coach: () => coach.step,
   setFigure: i => setFigure(i), setStyle: i => setStyle(i), supernova, shockwave
 };
 }

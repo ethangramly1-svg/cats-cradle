@@ -8,25 +8,33 @@ Open `index.html` in Chrome, Edge, Safari or Firefox, or serve the repo with Git
 - Hold up both hands, palms toward the camera, fingers spread.
 - Hand tracking uses Google MediaPipe Hand Landmarker. It downloads once (about 8 MB) and runs entirely in your browser. Your video never leaves the device.
 
-## Moves
+## Modes
 
-| Move | What it does |
+Pick one mode at a time from the bar at the bottom (or press 1–6). Each mode turns on only its own gestures and effects, so normal hand movement doesn't set anything off.
+
+| Mode | What you can do |
 | --- | --- |
-| ✊ Fist (hold ½ s) | Next figure |
-| ✌️ Peace sign (hold ½ s) | Next style |
-| 👏 Clap | Shockwave and colour shift |
-| 🤏 Pinch with both hands | Charge up energy; let go for a **supernova** |
-| 👍 Thumbs up (hold ½ s) | Freezes your figure into the sky as a twinkling constellation |
-| 🤘 Rock on (hold ½ s) | 4-second slow-motion time warp |
-| 🎵 Sweep a free fingertip across the string | Plays it like a harp (shorter spans sound higher) |
-| 👆 Flick a finger | Plucks a note (higher on screen = higher note) |
-| 👉 Point your index finger | **Laser**: bounces off the screen edges, burns the string and shoots stars |
-| ✊✊ Hold two fists | **Black hole** that swallows the string, stars, rain and sparks; open your hands and it explodes |
-| ✊→🖐 Snap a fist open | **Fireworks** launch from your fingertips |
-| 👌 OK sign | A swirling **portal** that sucks in the sparks |
-| 🙌 Anything else | Stretch, twist, wave: the string never falls off your fingers |
+| 🧶 **Cradle** (start) | Calm string figures. Hold ✊ for the next shape, hold ✌️ for the next style, 👏 for a ripple, and strum the string with a free finger |
+| 🎵 **Music** | Strum the string like a harp, flick fingers for notes, and play the theremin with the distance and height of your hands; light-painting trails |
+| 🌌 **Cosmos** | ✊✊ black hole, 🤏🤏 supernova, 👍 constellation, 🤘 time warp, 👌 portal, fireflies |
+| ⭐ **Arcade** | Star-catcher game; point and hold 👉 to fire a laser; a spirit dragon hunts stars with you |
+| 🎉 **Party** | Built-in beat with a bassline you play with your hands, snap a fist open ✊→🖐 for fireworks, lightning between your fingertips |
+| 🤯 **Chaos** | Everything at once |
 
-If a hand leaves the picture, the string holds on to that hand's last position and then follows a mirror of your other hand, so it never drops.
+Gestures only fire after a short hold and show a progress ring while they charge, so you always know a move is coming. If a hand leaves the picture, the string holds on, so it never falls off your fingers.
+
+## Settings (⚙️)
+
+- **View size:** zoom the camera picture out (90% by default) or in.
+- **Camera brightness**
+- **Effects intensity:** Calm, Balanced or Wild.
+- Trails, hand glow, stardust, and hiding the camera picture.
+
+All of these are remembered. The toolbar hides itself while you play and comes back when you move the mouse or tap.
+
+## First visit
+
+A short coach takes you through it one step at a time: show both hands, make a fist, make a peace sign, then pick a mode.
 
 ## Figures (13)
 
@@ -36,29 +44,8 @@ Opening A, Jacob's Ladder, Cat's Whiskers, Eiffel Tower, Crown, Heart, Spider We
 
 Neon, Electric, Silk, Fire, Galaxy, Chroma.
 
-## Magic
+## Also
 
-- **Air harp:** strum the string with any fingertip that isn't holding it.
-- **Star catcher:** a mini-game. Sweep the string through falling stars for points; gold stars are worth 5×, and quick catches build a combo. Your best score is remembered.
-- **Rain:** drops bounce and splash off the string.
-- **Fireflies:** a swarm drawn to the glowing string.
-- **Light painting:** free fingertips leave long-exposure ribbons of light.
-- **Constellations:** frozen figures stay in the sky for about 90 seconds. Clear them from the ✨ panel.
+Six styles (Neon, Electric, Silk, Fire, Galaxy, Chroma), 18 achievements, a 📸 photo with a 3-2-1 countdown, and ⏺ clip recording with sound. Photos and clips need the page opened directly.
 
-## Insane
-
-- ⚡ **Tesla arcs:** lightning jumps between the fingertips of both hands.
-- 🐉 **Spirit dragon:** follows your finger, breathes fire and hunts stars.
-- 🥁 **Beat mode:** a built-in 124 bpm beat. The string throbs on every kick, and the height of your hands sets the bass notes and filter.
-- 📼 **Glitch**, 👯 **Clones** and 🙃 **Anti-gravity**.
-- Screen shake on big moments.
-- 🤯 **INSANE MODE:** everything at once. Press `I`, or use the button in the ✨ panel.
-- 🏆 **18 achievements**, unlocked as badges and saved in your browser. See them under `?`.
-- **Performance:** drops to a lower resolution automatically if your device can't keep up.
-
-## Effects
-
-Trails, Kaleidoscope, Echoes, Hand aura, Stardust, Void mode (hides the camera picture) and Theremin (hand distance sets the pitch and hand height sets the tone). There are also light pulses running round the loop, a gap where one strand passes over another, and sound effects for every gesture.
-
-- 📸 takes a photo after a 3-2-1 countdown, so both hands can be in the shot. ⏺ records a clip with sound. Both need the page opened directly.
-- Keys: `←`/`→` change figure, `S` style, `E` effects, `M` sound, `P` photo, `R` record, `H` help.
+Keys: `1`–`6` choose a mode, `←`/`→` change shape, `S` style, `E` settings, `M` sound, `P` photo, `R` record, `H` help.
